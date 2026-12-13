@@ -1,0 +1,146 @@
+/*
+  Benchtrace tokens. Two layers: raw values (--raw-*) and semantic roles (--bt-*).
+  Components use only the semantic roles. Light follows Jira's light theme, dark follows
+  Jira's dark theme: Forge sets data-color-mode on <html> after view.theme.enable().
+  Values are written in OKLCH; the hex beside each is the sRGB result used for contrast checks.
+*/
+
+:root {
+  /* raw: light */
+  --raw-bench: oklch(0.955 0.008 205);        /* #eaf2f3  lab bench, the page field */
+  --raw-paper: oklch(0.993 0.004 95);         /* #fdfdfa  certificate / label stock */
+  --raw-inset: oklch(0.93 0.011 205);         /* #e0eaeb  wells, grouped commands */
+  --raw-rule: oklch(0.865 0.012 212);         /* #cad5d7  hairline rules (decorative only) */
+  --raw-ink: oklch(0.275 0.038 228);          /* #112b36  pen ink: text, primary action */
+  --raw-ink-2: oklch(0.46 0.03 228);          /* #475c65  secondary text */
+  --raw-ink-3: oklch(0.6 0.022 225);          /* #73838a  axis ticks, field borders, never body text */
+  --raw-signal: oklch(0.585 0.185 33);        /* #d34327  out of tolerance */
+  --raw-signal-ink: oklch(0.53 0.18 31);      /* #be311f  signal as text */
+  --raw-signal-wash: oklch(0.945 0.03 36);    /* #ffe7e0  suspect window fill */
+  --raw-caution: oklch(0.6 0.125 62);         /* evidence ageing: due soon, overdue */
+  --raw-caution-wash: oklch(0.95 0.035 75);
+  --raw-caution-ink: oklch(0.5 0.1 62);       /* #8b551c  caution as text, 6.0:1 on paper */
+  --raw-field: oklch(0.255 0.042 228);        /* #082733  logbook cover: identity field */
+  --raw-field-text: oklch(0.97 0.006 200);    /* #f1f6f7 */
+  --raw-field-text-2: oklch(0.78 0.02 210);   /* #aabbbe */
+  --raw-field-signal: oklch(0.7 0.17 37);     /* #f4714b */
+  --raw-field-rule: oklch(0.36 0.04 228);
+
+  /* semantic: surfaces */
+  --bt-bench: var(--raw-bench);
+  --bt-paper: var(--raw-paper);
+  --bt-inset: var(--raw-inset);
+  --bt-raised: var(--raw-paper);
+  --bt-rule: var(--raw-rule);
+  --bt-edge: var(--raw-ink-3);                 /* boundaries a person must see: inputs, slots */
+
+  /* semantic: text */
+  --bt-text: var(--raw-ink);
+  --bt-text-2: var(--raw-ink-2);
+  --bt-text-3: var(--raw-ink-3);
+
+  /* semantic: action and selection (ink, never the signal) */
+  --bt-action: var(--raw-ink);
+  --bt-action-text: var(--raw-paper);
+  --bt-action-hover: oklch(0.34 0.045 228);
+  --bt-action-press: oklch(0.22 0.035 228);
+  --bt-selected: var(--raw-ink);
+  --bt-hover-wash: oklch(0.275 0.038 228 / 0.06);
+  --bt-press-wash: oklch(0.275 0.038 228 / 0.11);
+  --bt-focus: var(--raw-ink);
+
+  /* semantic: states (the grammar) */
+  --bt-signal: var(--raw-signal);              /* out of tolerance, affected, locked, will be lost */
+  --bt-signal-text: var(--raw-signal-ink);
+  --bt-signal-wash: var(--raw-signal-wash);
+  --bt-caution: var(--raw-caution);            /* evidence ageing: due within 14 days, overdue */
+  --bt-caution-text: var(--raw-caution-ink);
+  --bt-caution-wash: var(--raw-caution-wash);
+  --bt-band: oklch(0.275 0.038 228 / 0.055);   /* instrument limit band in the trace */
+
+  /* semantic: identity field (start area, cover, README banner) */
+  --bt-field: var(--raw-field);
+  --bt-field-text: var(--raw-field-text);
+  --bt-field-text-2: var(--raw-field-text-2);
+  --bt-field-signal: var(--raw-field-signal);
+  --bt-field-rule: var(--raw-field-rule);
+
+  /* type */
+  --bt-font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bt-wdth-text: 100;
+  --bt-wdth-tag: 116;          /* the asset-tag voice: instrument IDs, figures, the wordmark */
+
+  /* geometry */
+  --bt-space-1: 4px;
+  --bt-space-2: 8px;
+  --bt-space-3: 12px;
+  --bt-space-4: 16px;
+  --bt-space-5: 24px;
+  --bt-space-6: 32px;
+  --bt-space-7: 48px;
+  --bt-space-8: 64px;
+  --bt-radius-s: 4px;          /* controls, chips, slots */
+  --bt-radius-m: 8px;          /* tags, panels, dialogs */
+  --bt-control-h: 36px;
+  --bt-control-h-l: 44px;
+  --bt-content-max: 1240px;
+
+  /* light: one source above the bench, shadows straight down, tinted toward ink */
+  --bt-shadow-rest: 0 1px 0 oklch(0.275 0.038 228 / 0.07), 0 1px 3px oklch(0.275 0.038 228 / 0.07);
+  --bt-shadow-lift: 0 1px 1px oklch(0.275 0.038 228 / 0.08), 0 6px 14px -4px oklch(0.275 0.038 228 / 0.14);
+  --bt-shadow-float: 0 2px 4px oklch(0.275 0.038 228 / 0.08), 0 16px 36px -10px oklch(0.275 0.038 228 / 0.26);
+
+  /* motion: things in this world are drawn along time and settle like a damped needle */
+  --bt-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --bt-ease-needle: cubic-bezier(0.34, 1.32, 0.5, 1);   /* small overshoot, then settles */
+  --bt-ease-in: cubic-bezier(0.5, 0, 0.75, 0.3);
+  --bt-dur-press: 100ms;
+  --bt-dur-hover: 160ms;
+  --bt-dur-pop: 200ms;
+  --bt-dur-layout: 280ms;
+  --bt-dur-trace: 900ms;
+
+  color-scheme: light;
+}
+
+:root[data-color-mode='dark'] {
+  --raw-bench: oklch(0.2 0.014 228);          /* #0f171b  epoxy bench top */
+  --raw-paper: oklch(0.245 0.017 228);        /* #182227 */
+  --raw-inset: oklch(0.175 0.013 228);        /* #0a1215 */
+  --raw-raised: oklch(0.29 0.019 228);        /* #222d33  menus, dialogs */
+  --raw-rule: oklch(0.35 0.02 228);           /* #303d43 */
+  --raw-ink: oklch(0.945 0.008 200);          /* #e7eeef */
+  --raw-ink-2: oklch(0.78 0.016 210);         /* #acbabd */
+  --raw-ink-3: oklch(0.6 0.018 215);          /* #758387 */
+  --raw-signal: oklch(0.68 0.175 35);         /* #f06847 */
+  --raw-signal-ink: oklch(0.75 0.15 38);      /* #fd8965 */
+  --raw-signal-wash: oklch(0.3 0.06 30);      /* #47211b */
+  --raw-caution: oklch(0.8 0.13 76);          /* #edb154 */
+  --raw-caution-wash: oklch(0.3 0.045 70);
+  --raw-caution-ink: oklch(0.82 0.11 78);     /* #ebbb6e */
+  --raw-field: oklch(0.255 0.042 228);
+  --raw-field-rule: oklch(0.36 0.04 228);
+
+  --bt-raised: var(--raw-raised);
+  --bt-action: oklch(0.93 0.01 200);
+  --bt-action-text: oklch(0.2 0.014 228);
+  --bt-action-hover: oklch(0.985 0.005 200);
+  --bt-action-press: oklch(0.86 0.012 200);
+  --bt-hover-wash: oklch(0.945 0.008 200 / 0.07);
+  --bt-press-wash: oklch(0.945 0.008 200 / 0.12);
+  --bt-band: oklch(0.945 0.008 200 / 0.06);
+
+  --bt-shadow-rest: 0 1px 0 oklch(0 0 0 / 0.3), 0 1px 3px oklch(0 0 0 / 0.3);
+  --bt-shadow-lift: 0 1px 1px oklch(0 0 0 / 0.35), 0 8px 18px -6px oklch(0 0 0 / 0.5);
+  --bt-shadow-float: 0 2px 4px oklch(0 0 0 / 0.4), 0 18px 40px -10px oklch(0 0 0 / 0.65);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bt-dur-layout: 1ms;
+    --bt-dur-trace: 1ms;
+    --bt-ease-needle: linear;
+  }
+}

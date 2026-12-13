@@ -1,0 +1,91 @@
+/* Fonts are bundled (Forge CSP blocks external fonts). Archivo variable: wght 100–900, wdth 62–125. */
+@import '@fontsource-variable/archivo/standard.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bt-bench);
+  color: var(--bt-text);
+  font-family: var(--bt-font);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  font-variation-settings: 'wdth' var(--bt-wdth-text);
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--bt-dur-layout) var(--bt-ease-out), color var(--bt-dur-layout) var(--bt-ease-out);
+}
+
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure {
+  margin: 0;
+}
+
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  font-variation-settings: inherit;
+}
+
+/* Nine text roles. Nobody sets a font size outside these. */
+.bt-hero    { font-size: 44px; line-height: 48px; font-weight: 600; letter-spacing: -0.018em; text-wrap: balance; }
+.bt-display { font-size: 52px; line-height: 56px; font-weight: 600; letter-spacing: -0.02em; font-variation-settings: 'wdth' var(--bt-wdth-tag); }
+.bt-title   { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; }
+.bt-heading { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.006em; }
+.bt-tag     { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: 0.005em; font-variation-settings: 'wdth' var(--bt-wdth-tag); }
+.bt-figure  { font-size: 20px; line-height: 24px; font-weight: 600; font-variation-settings: 'wdth' var(--bt-wdth-tag); }
+.bt-body    { font-size: 15px; line-height: 22px; font-weight: 400; }
+.bt-strong  { font-size: 15px; line-height: 22px; font-weight: 600; }
+.bt-label   { font-size: 13px; line-height: 18px; font-weight: 400; color: var(--bt-text-2); }
+
+.bt-quiet { color: var(--bt-text-2); }
+.bt-signal-text { color: var(--bt-signal-text); }
+
+@media (max-width: 640px) {
+  .bt-hero    { font-size: 32px; line-height: 36px; }
+  .bt-display { font-size: 44px; line-height: 48px; }
+  .bt-title   { font-size: 24px; line-height: 30px; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--bt-focus);
+  outline-offset: 2px;
+}
+
+.bt-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+a.bt-link {
+  color: var(--bt-text);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--bt-dur-hover) var(--bt-ease-out), color var(--bt-dur-hover) var(--bt-ease-out);
+  font-weight: 600;
+}
+a.bt-link:hover { background-size: 100% 2px; }
+a.bt-link:active { color: var(--bt-text-2); }
