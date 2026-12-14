@@ -9,11 +9,13 @@ import { Icon } from './components/Icon';
 import { FirstPage } from './screens/FirstPage';
 import { ImpactScreen } from './screens/ImpactScreen';
 import { ResultScreen } from './screens/ResultScreen';
+import { ChainScreen } from './screens/ChainScreen';
+import { ReferenceChain } from './object/ReferenceChain';
 import { EvidenceTrace } from './object/EvidenceTrace';
 import { InstrumentTag } from './object/InstrumentTag';
 import { Refusal, RefusalExample, Slot, Timeline } from './object/Booking';
 import { CreatedRow, DispositionLedger } from './object/Deviation';
-import { attempt, bookingDay, bookings, hplc3AsFound, hplc3Evidence, hplc3Failing, hplc3Runs, instruments, methods, NOW, ovenParam } from './data/sample';
+import { attempt, bookingDay, bookings, chain, chainFound, hplc3AsFound, hplc3AsFound60, hplc3Evidence, hplc3Failing, hplc3Runs, instruments, methods, NOW, ovenParam } from './data/sample';
 import { triage } from './domain/triage';
 
 function Section({ id, title, lede, children }: { id: string; title: string; lede?: string; children: ReactNode }) {
@@ -71,7 +73,8 @@ export function KitPage() {
   const [check, setCheck] = useState(true);
   const [dialog, setDialog] = useState(false);
   const [toast, setToast] = useState(true);
-  const { items } = useMemo(() => triage(ovenParam, hplc3Evidence, hplc3Failing, hplc3AsFound, hplc3Runs, methods), []);
+  const { items, windows } = useMemo(() => triage(ovenParam, hplc3Evidence, hplc3Failing, hplc3AsFound, hplc3Runs, methods), []);
+  const two = useMemo(() => triage(ovenParam, hplc3Evidence, hplc3Failing, hplc3AsFound60, hplc3Runs, methods), []);
   const affectedCount = items.filter((i) => i.verdict === 'affected').length;
   const quietTrace = useMemo(() => hplc3Evidence.filter((e) => e.pass), []);
   const states: [StateKind, string][] = [
@@ -96,7 +99,7 @@ export function KitPage() {
         </nav>
       </header>
 
-      <Section id="screens" title="Screens" lede="Three composed screens at Jira full-page width. Builders inherit how these stand together: one main object per screen, the figure that matters beside it, one action.">
+      <Section id="screens" title="Screens" lede="Composed screens at Jira full-page width. Builders inherit how these stand together: one main object per screen, the figure that matters beside it, one action.">
         <figure className="kit-frame">
           <figcaption className="kit-frame__cap"><span className="bt-strong">First page on an empty site</span><span className="bt-label">jira:globalPage, before the sample lab is loaded</span></figcaption>
           <div className="kit-frame__view"><FirstPage /></div>
@@ -104,6 +107,14 @@ export function KitPage() {
         <figure className="kit-frame">
           <figcaption className="kit-frame__cap"><span className="bt-strong">Impact of a failed calibration</span><span className="bt-label">Change the as-found values: the window, the verdicts and the issues follow</span></figcaption>
           <div className="kit-frame__view"><ImpactScreen onOpen={() => document.getElementById('result-frame')?.scrollIntoView({ behavior: 'smooth' })} /></div>
+        </figure>
+        <figure className="kit-frame">
+          <figcaption className="kit-frame__cap"><span className="bt-strong">Two points failed, two windows</span><span className="bt-label">60 °C read +1.2 °C: the weekly check never proved 60 °C, so its window reaches back to the June calibration</span></figcaption>
+          <div className="kit-frame__view"><ImpactScreen initial={{ 25: '0.2', 40: '1.4', 60: '1.2' }} /></div>
+        </figure>
+        <figure className="kit-frame">
+          <figcaption className="kit-frame__cap"><span className="bt-strong">Impact of a failed reference standard</span><span className="bt-label">The chain from a check weight to the balances, the pipettes weighed on them and the runs</span></figcaption>
+          <div className="kit-frame__view"><ChainScreen /></div>
         </figure>
         <figure className="kit-frame" id="result-frame">
           <figcaption className="kit-frame__cap"><span className="bt-strong">Deviation opened</span><span className="bt-label">The result: everything created, read back, and the runs waiting for decisions</span></figcaption>
@@ -120,7 +131,17 @@ export function KitPage() {
           </Spec>
           <Spec label="Out of tolerance: window open, runs triaged, instrument locked">
             <div className="kit-paper">
-              <EvidenceTrace parameter={ovenParam} evidence={hplc3Evidence} items={items} failing={hplc3Failing} lastGood={hplc3Evidence[5]} range={['2026-11-16T00:00', '2026-12-12T00:00']} now={NOW} lockedSince={NOW} height={240} quietNotes label="HPLC-3 trace with the suspect window" />
+              <EvidenceTrace parameter={ovenParam} evidence={hplc3Evidence} items={items} failing={hplc3Failing} lastGood={hplc3Evidence[5]} range={['2026-11-16T00:00', '2026-12-12T00:00']} now={NOW} lockedSince={NOW} height={240} quietNotes windows={windows} label="HPLC-3 trace with the suspect window" />
+            </div>
+          </Spec>
+          <Spec label="Two points out of tolerance: each opens its own window; 60 °C runs before 2 Dec are in question, 40 °C runs there are proven" wide>
+            <div className="kit-paper">
+              <EvidenceTrace parameter={ovenParam} evidence={hplc3Evidence} items={two.items} failing={hplc3Failing} lastGood={two.window.from} range={['2026-11-16T00:00', '2026-12-12T00:00']} now={NOW} lockedSince={NOW} height={300} windows={two.windows} label="HPLC-3 trace with windows for 40 °C and 60 °C" />
+            </div>
+          </Spec>
+          <Spec label="Reference chain: standard, instruments it proved, instruments calibrated on those, runs" wide>
+            <div className="kit-paper kit-pad">
+              <ReferenceChain levels={chain} range={['2026-10-01T00:00', '2026-12-16T00:00']} foundAt={chainFound.at} />
             </div>
           </Spec>
         </div>
@@ -169,24 +190,25 @@ export function KitPage() {
         <div className="kit-grid kit-grid--2">
           <Spec label="Created item in every state">
             <ul className="bt-created__list">
-              <CreatedRow icon="issue" state="created" keyLabel="STAB-218" title={<Person name="Priya Raman" detail="API-117 stability study" size="s" />} detail="4 affected runs, 24 samples listed" />
+              <CreatedRow icon="issue" state="created" keyLabel="STAB-218" href="https://example.atlassian.net/browse/STAB-218" title={<Person name="Priya Raman" detail="API-117 stability study" size="s" />} detail="4 affected runs, 24 samples listed" />
               <CreatedRow icon="page" state="pending" stage="Writing the page" title="Impact assessment DEV-002" />
-              <CreatedRow icon="wrench" state="failed" title="Oven repair and recalibration, HPLC-3" />
+              <CreatedRow icon="wrench" state="failed" title="Oven repair and recalibration, HPLC-3" reason="Jira Service Management has no Lab Services project on this site. Everything else was created and is safe." action={<Button variant="quiet">Open Settings</Button>} />
+              <CreatedRow icon="wrench" state="failed" retryPending title="Oven repair and recalibration, HPLC-3" reason="The request could not be sent. Everything else was created and is safe." />
             </ul>
           </Spec>
           <Spec label="Dispositions, part way">
             <div className="kit-paper kit-pad">
               <DispositionLedger runs={[
                 { id: 'R01', owner: 'Priya Raman', d: 'retest' }, { id: 'R04', owner: 'Priya Raman', d: 'retest' }, { id: 'R06', owner: 'Daniel Reyes', d: 'accept' },
-                { id: 'R08', owner: 'Priya Raman', d: 'open' }, { id: 'R09', owner: 'Daniel Reyes', d: 'discard' }, { id: 'R11', owner: 'Lukas Hoffmann', d: 'open' },
-                { id: 'R12', owner: 'Priya Raman', d: 'open' }, { id: 'R13', owner: 'Lukas Hoffmann', d: 'open' }, { id: 'R14', owner: 'Daniel Reyes', d: 'accept' },
+                { id: 'R08', owner: 'Priya Raman', d: null }, { id: 'R09', owner: 'Daniel Reyes', d: 'discard' }, { id: 'R11', owner: 'Lukas Hoffmann', d: null },
+                { id: 'R12', owner: 'Priya Raman', d: null }, { id: 'R13', owner: 'Lukas Hoffmann', d: null }, { id: 'R14', owner: 'Daniel Reyes', d: 'accept' },
               ]} />
             </div>
           </Spec>
         </div>
       </Section>
 
-      <Section id="brand" title="Brand" lede="The mark is a tolerance bracket and a measurement that has left it. It is also the out-of-tolerance sign.">
+      <Section id="brand" title="Brand" lede="The mark is a tolerance bracket and the as-found reading that has left it. It is also the out-of-tolerance sign.">
         <div className="kit-brand">
           <div className="kit-brand__cell kit-paper"><Logo height={34} /></div>
           <div className="kit-brand__cell bt-on-field"><Logo height={34} mono /></div>
@@ -313,7 +335,7 @@ export function KitPage() {
                 onClose={() => setDialog(false)}
                 footer={<><Button variant="quiet">Keep it</Button><Button variant="danger">Remove sample lab</Button></>}
               >
-                <p className="bt-body">Its 14 instruments, bookings and the sample deviation will be deleted from Benchtrace. Issues and pages it created in Jira and Confluence stay; their keys are listed in the audit pack. Your own instruments are not touched.</p>
+                <p className="bt-body">Its 14 instruments, bookings and the sample deviation will be deleted from Asfound. Issues and pages it created in Jira and Confluence stay; their keys are listed in the audit pack. Your own instruments are not touched.</p>
               </Dialog>
               <Button variant="secondary" onClick={() => setDialog(true)}>Open as a modal</Button>
               {toast ? <Toast onUndo={() => setToast(false)}>Booking on HPLC-1 cancelled</Toast> : <Button variant="quiet" onClick={() => setToast(true)}>Show toast again</Button>}
@@ -332,10 +354,10 @@ export function KitPage() {
 
       {dialog ? (
         <Dialog title="Remove the sample lab" onClose={() => setDialog(false)} footer={<><Button variant="quiet" onClick={() => setDialog(false)}>Keep it</Button><Button variant="danger" onClick={() => setDialog(false)}>Remove sample lab</Button></>}>
-          <p className="bt-body">Its 14 instruments, bookings and the sample deviation will be deleted from Benchtrace. Your own instruments are not touched.</p>
+          <p className="bt-body">Its 14 instruments, bookings and the sample deviation will be deleted from Asfound. Your own instruments are not touched.</p>
         </Dialog>
       ) : null}
-      <footer className="kit-foot bt-label"><Icon name="info" size={16} /> Kit for the Benchtrace Custom UI. Owner: design lead. Values live in src/styles/tokens.css.</footer>
+      <footer className="kit-foot bt-label"><Icon name="info" size={16} /> Kit for the Asfound Custom UI. Owner: design lead. Values live in src/styles/tokens.css.</footer>
     </div>
   );
 }

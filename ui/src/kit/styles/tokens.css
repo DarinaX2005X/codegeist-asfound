@@ -1,5 +1,5 @@
 /*
-  Benchtrace tokens. Two layers: raw values (--raw-*) and semantic roles (--bt-*).
+  Asfound tokens. Two layers: raw values (--raw-*) and semantic roles (--bt-*).
   Components use only the semantic roles. Light follows Jira's light theme, dark follows
   Jira's dark theme: Forge sets data-color-mode on <html> after view.theme.enable().
   Values are written in OKLCH; the hex beside each is the sRGB result used for contrast checks.

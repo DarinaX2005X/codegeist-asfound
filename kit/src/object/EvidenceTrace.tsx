@@ -108,7 +108,13 @@ export function EvidenceTrace(props: TraceProps) {
             </pattern>
           </defs>
 
-          {/* far plane: window, lock, limit band */}
+          {/* far plane: windows of other failed points (lighter), the traced point's window, lock, limit band */}
+          {failing && windows
+            ? windows.filter((w) => w.failed && w.point !== p.tracedPoint).map((w) => {
+              const a = Math.max(pad.l, X(w.from.at));
+              return <rect key={w.point} x={a} y={pad.t - 12} width={Math.max(0, wx1 - a)} height={plotB - pad.t + 12} fill="var(--bt-signal-wash)" opacity="0.5" />;
+            })
+            : null}
           {failing && lastGood ? (
             <rect className="bt-trace__window" x={wx0} y={pad.t - 12} width={ww} height={plotB - pad.t + 12} fill="var(--bt-signal-wash)" style={{ transformOrigin: `${wx0}px 0` }} />
           ) : null}
@@ -245,7 +251,7 @@ export function EvidenceTrace(props: TraceProps) {
                     <rect x={bx0} y={y + 3} width={Math.max(2, bx1 - bx0)} height={20} rx={2} className="bt-points__bar" />
                     {off ? <path d={`M${pad.l + 7} ${y + 7} L${pad.l + 2} ${y + 13} L${pad.l + 7} ${y + 19}`} className="bt-points__off" /> : null}
                     <text x={inside ? bx0 + (off ? 14 : 8) : bx0 - 8} y={y + 17} textAnchor={inside ? 'start' : 'end'} className="bt-points__txt">
-                      {text}{off && !narrow ? ` (before this view)` : ''}
+                      {text}
                     </text>
                   </g>
                 );

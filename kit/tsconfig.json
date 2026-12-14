@@ -9,7 +9,8 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "noUnusedLocals": true
+    "noUnusedLocals": true,
+    "paths": { "@domain/*": ["../src/domain/*"] }
   },
-  "include": ["src"]
+  "include": ["src", "../src/domain"]
 }

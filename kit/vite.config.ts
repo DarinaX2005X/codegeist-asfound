@@ -1,5 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
-// base './' so the built kit loads from Forge's bundled static resources unchanged
-export default defineConfig({ plugins: [react()], base: './', publicDir: false });
+// `@domain` is the product's engine (src/domain), the same alias the app uses in ui/: the kit
+// shows verdicts computed by the one implementation of the triage rules.
+export default defineConfig({
+  plugins: [react()],
+  base: './',
+  publicDir: false,
+  resolve: { alias: { '@domain': fileURLToPath(new URL('../src/domain', import.meta.url)) } },
+});

@@ -53,7 +53,7 @@ export function ResultScreen() {
 
           <section className="bt-result__close" aria-labelledby="close-title">
             <h2 id="close-title" className="bt-heading">What happens to each run</h2>
-            <DispositionLedger runs={affected.map((i) => ({ id: i.run.id, owner: i.run.person, d: 'open' as const }))} />
+            <DispositionLedger runs={affected.map((i) => ({ id: i.run.id, owner: i.run.person, d: null }))} onSelect={() => {}} />
             <div className="bt-result__actions">
               <Button variant="primary" icon="page">Open the impact assessment</Button>
               <Button variant="quiet">Back to HPLC-3</Button>

@@ -88,7 +88,7 @@
 /* ---------- Impact ---------- */
 .bt-impact__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px 48px; margin-bottom: 24px; }
 .bt-impact__id .bt-tag { margin-bottom: 6px; }
-.bt-impact__id .bt-title { max-width: 26ch; }
+.bt-impact__id .bt-title { max-width: 34ch; }
 .bt-impact__facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 16px; }
 .bt-impact__figure { display: flex; align-items: flex-end; gap: 14px; padding-bottom: 4px; }
 .bt-impact__figure > div { max-width: 24ch; padding-bottom: 6px; }

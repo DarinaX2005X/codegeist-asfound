@@ -1,5 +1,5 @@
 /* The first full page on an empty Jira site. One start area on the identity field holding a
-   piece of what Benchtrace makes (the sample lab's real trace, cut by the field's edge);
+   piece of what Asfound makes (the sample lab's real trace, cut by the field's edge);
    below it, faint slots in the shape of the board that will fill. */
 import { AppBar } from './AppBar';
 import { Button } from '../components/controls';
@@ -18,7 +18,7 @@ export function FirstPage() {
           <div className="bt-start__text">
             <h1 id="start-title" className="bt-hero">Know which runs a failed calibration touched</h1>
             <p className="bt-body bt-start__lede">
-              Record the as-found result from a certificate. Benchtrace goes back to the last check the instrument passed,
+              Record the as-found result from a certificate. Asfound goes back, point by point, to the last check that proved each one,
               tests every run since then against its own method’s tolerance and opens the work for each owner in Jira.
             </p>
             <div className="bt-start__actions">

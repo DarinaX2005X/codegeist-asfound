@@ -69,8 +69,16 @@ export async function dispatch(key: string, payload: unknown, context: Call['con
   }
 }
 
+/** Every key of the UI ↔ backend contract (PLAN). Keys without a handler yet answer `not_built` instead of a Forge error. */
+export const CONTRACT_KEYS = [
+  'lab.get', 'lab.loadSample', 'lab.resetSample', 'settings.options', 'settings.save', 'board.list', 'instrument.get',
+  'bookings.range', 'bookings.create', 'bookings.cancel', 'evidence.record', 'impact.inputs', 'deviation.open',
+  'deviation.advance', 'deviation.retry', 'deviation.get', 'deviation.list', 'deviation.dispose', 'deviation.close',
+  'issue.context', 'import.csv', 'import.assets', 'audit.publish',
+];
+
 const resolver = new Resolver();
-for (const key of Object.keys(registry)) {
+for (const key of new Set([...Object.keys(registry), ...CONTRACT_KEYS])) {
   resolver.define(key, ({ payload, context }: { payload: unknown; context: Call['context'] & { accountId?: string } }) =>
     dispatch(key, payload, context, context.accountId ?? null));
 }

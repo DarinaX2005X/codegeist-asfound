@@ -1,9 +1,10 @@
 // The mark: a tolerance bracket (the I-beam of an error bar) and a measurement that has
 // left it. It is also the "out of tolerance" sign of the state grammar.
 // Full colour: bracket in ink, dot in signal. One colour: everything currentColor.
-import wordmarkSvg from '../../brand/benchtrace-logo-mono.svg?raw';
+// The name is "as found", the reading before adjustment: the dot outside the bracket is that reading.
+import wordmarkSvg from '../brand/asfound-logo-mono.svg?raw';
 
-export function Mark({ size = 24, mono = false, title = 'Benchtrace' }: { size?: number; mono?: boolean; title?: string }) {
+export function Mark({ size = 24, mono = false, title = 'Asfound' }: { size?: number; mono?: boolean; title?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={title} style={{ flex: 'none' }}>
       <g fill="currentColor">
@@ -29,7 +30,7 @@ export function Logo({ height = 24, mono = false }: { height?: number; mono?: bo
       width={(height * w) / h}
       viewBox={viewBox}
       role="img"
-      aria-label="Benchtrace"
+      aria-label="Asfound"
       style={{ flex: 'none', display: 'block', maxWidth: '100%', height: 'auto' }}
       dangerouslySetInnerHTML={{ __html: html }}
     />

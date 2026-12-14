@@ -18,9 +18,9 @@ export function AppBar({ value = 'board', onChange = () => {}, sample = true, em
         ) : null}
       </div>
       {!empty ? (
-        <nav className="bt-appbar__nav" aria-label="Benchtrace">
+        <nav className="bt-appbar__nav" aria-label="Asfound">
           <Tabs
-            label="Benchtrace"
+            label="Asfound"
             value={value}
             onChange={onChange}
             tabs={[

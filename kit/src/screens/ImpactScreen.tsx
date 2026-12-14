@@ -31,7 +31,7 @@ export function ImpactScreen({ onOpen, initial = { 25: '0.2', 40: '1.4', 60: '0.
   const owners = [...new Map(affected.map((i) => [`${i.run.person}|${i.run.project}`, i.run])).values()];
   const open = windows.filter((w) => w.failed);
   const earliest = [...(open.length ? open : windows)].sort((a, b) => a.from.at.localeCompare(b.from.at))[0];
-  const finding = (open.length ? open : windows.filter((w) => w.point === 40)).map((w) => `${fmt(w.error, ovenParam)} at ${w.point} °C`);
+  const finding = (open.length ? open : windows.filter((w) => w.point === 40)).map((w) => `${fmt(w.error, ovenParam)} at ${w.point} °C`.replace(/ °C/g, ' °C'));
   const others = windows.filter((w) => w.point !== ovenParam.tracedPoint);
 
   return (

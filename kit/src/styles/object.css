@@ -256,9 +256,10 @@
 .bt-chain { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
 .bt-chain__axis, .bt-chain__item { display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px; gap: 24px; align-items: start; }
 .bt-chain__axis { padding: 0 12px 0 16px; }
-.bt-chain__scale { position: relative; height: 22px; box-shadow: inset 0 -1px 0 var(--bt-text-3); }
-.bt-chain__scale span { position: absolute; top: 0; transform: translateX(-50%); font-size: 13px; line-height: 18px; color: var(--bt-text-2); }
-.bt-chain__scale .bt-chain__found { transform: translateX(-100%); color: var(--bt-signal-text); font-weight: 600; padding-right: 6px; }
+.bt-chain__axis { margin-top: 20px; }
+.bt-chain__scale { position: relative; height: 24px; box-shadow: inset 0 -1px 0 var(--bt-text-3); }
+.bt-chain__scale span { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 13px; line-height: 18px; color: var(--bt-text-2); white-space: nowrap; }
+.bt-chain__scale .bt-chain__found { bottom: auto; top: -22px; transform: translateX(-100%); color: var(--bt-signal-text); font-weight: 600; padding-right: 6px; }
 .bt-chain__level { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .bt-chain__level + .bt-chain__level::before {
   /* the link to the level above: a line from the parent's column, the structure of the chain */
@@ -270,18 +271,7 @@
   width: 2px;
   background: var(--bt-text-3);
 }
-.bt-chain__name { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
-.bt-chain__step {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--bt-radius-s);
-  background: var(--bt-inset);
-  color: var(--bt-text);
-  font-weight: 600;
-  font-variation-settings: 'wdth' var(--bt-wdth-tag);
-}
+.bt-chain__name { margin: 0 0 6px 20px; }
 .bt-chain__item { padding: 12px 12px 12px 16px; border-radius: var(--bt-radius-s); background: var(--bt-inset); }
 .bt-chain__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bt-chain__idrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -306,7 +296,13 @@
 .bt-chain__reason { max-width: 70ch; }
 .bt-chain__item--out-of-tolerance .bt-chain__reason, .bt-chain__item--affected .bt-chain__reason { color: var(--bt-text); }
 .bt-chain__end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; text-align: right; }
-.bt-chain__count { display: flex; align-items: baseline; gap: 6px; }
+.bt-chain__count { display: flex; align-items: baseline; gap: 16px; }
+.bt-chain__count > span { display: inline-flex; align-items: baseline; gap: 4px; }
+/* a window closed by a later independent check: ink outline, ended by the check that closed it */
+.bt-chain__item.is-closed .bt-chain__bar { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bt-text-2); }
+.bt-chain__item.is-closed .bt-chain__from { color: var(--bt-text-2); }
+.bt-chain__close { position: absolute; top: 4px; padding-left: 8px; white-space: nowrap; color: var(--bt-text); font-weight: 600; }
+.bt-chain__close::before { content: ''; position: absolute; left: -1px; top: -2px; width: 2px; height: 22px; background: var(--bt-text); }
 .bt-chain__item--affected .bt-chain__count .bt-figure { color: var(--bt-signal-text); }
 .bt-chain__act { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; margin-top: 24px; }
 .bt-chain__act .bt-body { max-width: 72ch; }
@@ -347,6 +343,10 @@
   background: var(--bt-inset);
 }
 .bt-ledger__id { font-variation-settings: 'wdth' var(--bt-wdth-tag); }
+.bt-ledger__slot--button { border: 0; color: inherit; cursor: pointer; transition: background-color var(--bt-dur-hover) var(--bt-ease-out), transform var(--bt-dur-press) var(--bt-ease-out); }
+.bt-ledger__slot--button:hover { background: var(--bt-hover-wash); box-shadow: inset 0 0 0 1px var(--bt-edge); }
+.bt-ledger__slot--button:active { transform: scale(0.96); }
+.bt-created__actions { display: inline-flex; align-items: center; gap: 8px; }
 .bt-ledger__key { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .bt-ledger__key li { display: inline-flex; align-items: center; gap: 4px; }
 .bt-ledger__key svg { width: 14px; height: 26px; }

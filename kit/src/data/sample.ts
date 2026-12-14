@@ -30,8 +30,8 @@ export const ovenParam: Parameter = {
 export const hplc3AsFound60: Record<number, number> = { 25: 0.2, 40: 1.4, 60: 1.2 };
 
 // the weekly check proves the 40 °C point only; system suitability proves no oven point at all
-const wk = (id: string, at: string, error: number): Evidence => ({ id, at, kind: 'check', title: 'Weekly oven check', covers: [40], error, pass: true, ref: `OVEN-WK ${at.slice(0, 10)}` });
-const sst = (id: string, at: string): Evidence => ({ id, at, kind: 'check', title: 'System suitability', covers: [], error: 0, pass: true });
+const wk = (id: string, at: string, error: number): Evidence => ({ id, at, kind: 'check', title: 'Weekly oven check', checkCode: 'OVEN-WK', covers: [40], error, pass: true, ref: `OVEN-WK ${at.slice(0, 10)}` });
+const sst = (id: string, at: string): Evidence => ({ id, at, kind: 'check', title: 'System suitability', checkCode: 'SST', covers: [], error: 0, pass: true });
 
 export const hplc3Evidence: Evidence[] = [
   { id: 'cal-0611', at: '2026-06-11T10:00', kind: 'calibration', title: 'Six-month calibration', covers: [25, 40, 60], error: 0.3, pass: true, ref: 'AGL-CS-2026-061127' },
@@ -79,14 +79,25 @@ const r = (id: string, day: string, s: string, e: string, person: string, projec
   ({ id, start: `${day}T${s}`, end: `${day}T${e}`, person, project, methodId, samples, setPointUnknown });
 
 export const hplc3Runs: Run[] = [
-  // before the window (history; not in question)
+  // the 10 peptide-map history runs of SAMPLE-LAB section 7 (60 °C, H01 to H10); only these run at 60 °C before the window
+  r('H01', '2026-06-24', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 3, 4)),
+  r('H02', '2026-07-12', '09:00', '14:00', 'Maya Okafor', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 5, 6)),
+  r('H03', '2026-08-02', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 7, 8)),
+  r('H04', '2026-08-15', '09:00', '14:00', 'Maya Okafor', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 9, 10)),
+  r('H05', '2026-09-05', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 11, 12)),
+  r('H06', '2026-09-21', '09:00', '14:00', 'Maya Okafor', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 13, 14)),
+  r('H07', '2026-10-06', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 15, 16)),
+  r('H08', '2026-10-23', '09:00', '14:00', 'Maya Okafor', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 17, 18)),
+  r('H09', '2026-11-08', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 19, 20)),
+  r('H10', '2026-11-20', '09:00', '14:00', 'Maya Okafor', 'PD', 'M-PEP-204', ids('PD204-PC-U08-S', 21, 22)),
+  // a few of the other history runs (the generator seeds 81 of them); not in question
   r('H-1112', '2026-11-12', '08:30', '14:00', 'Priya Raman', 'STAB', 'M-RPA-117', ids('STB-L117-2312-25C60-M03-', 1, 6)),
   r('H-1113', '2026-11-13', '09:00', '12:30', 'Daniel Reyes', 'REL', 'M-SEC-204', ids('REL-DS204-2405-', 1, 4, 3)),
   r('H-1116', '2026-11-16', '08:30', '15:30', 'Daniel Reyes', 'REL', 'M-RPA-117', ids('REL-L117-2405-', 1, 6, 3)),
   r('H-1117', '2026-11-17', '13:00', '16:00', 'Lukas Hoffmann', 'REL', 'M-BNOH-301', ids('REL-L117-2405-', 11, 13, 3)),
   r('H-1119', '2026-11-19', '09:00', '13:30', 'Maya Okafor', 'PD', 'M-RPP-204', ids('PD204-PC-U06-S', 1, 4)),
-  r('H-1120', '2026-11-20', '08:30', '14:00', 'Priya Raman', 'STAB', 'M-RPA-117', ids('STB-L117-2312-40C75-M03-', 1, 6)),
-  r('H-1123', '2026-11-23', '09:00', '14:00', 'Aiko Tanaka', 'PD', 'M-PEP-204', ids('PD204-PC-U06-S', 5, 6)),
+  r('H-1120', '2026-11-20', '14:30', '19:00', 'Priya Raman', 'STAB', 'M-RPA-117', ids('STB-L117-2312-40C75-M03-', 1, 6)),
+  r('H-1123', '2026-11-23', '09:00', '13:30', 'Aiko Tanaka', 'PD', 'M-RPP-204', ids('PD204-PC-U06-S', 5, 8)),
   r('H-1124', '2026-11-24', '08:00', '14:30', 'Daniel Reyes', 'REL', 'M-RPA-117', ids('REL-L117-2405-', 7, 12, 3)),
   r('H-1126', '2026-11-26', '09:30', '13:00', 'Maya Okafor', 'PD', 'M-SEC-204', ids('PD204-PC-U06-S', 7, 10)),
   r('H-1130', '2026-11-30', '08:30', '15:00', 'Lukas Hoffmann', 'TT', 'M-RPA-117', ids('TT204-CMO1-PQ-', 1, 6)),
@@ -172,38 +183,40 @@ export const bookings: Booking[] = [
 ];
 export const attempt: Booking = { id: 'draft', instrument: 'HPLC-3', start: '2026-12-11T13:00', end: '2026-12-11T17:30', person: 'Priya Raman', method: 'RP-HPLC assay, API-117' };
 
-// ---------- the reference chain: a check weight fails (sample scenario, invented records) ----------
-// The lab's 100 g class E2 check weight comes back from its accredited recalibration found
-// +0.45 mg off (maximum permissible error ±0.16 mg). Everything it proved is in question; each
-// questioned item gets its own window from its last evidence that did not depend on it.
-// Bound used below: an instrument checked with the weight may be off by as much as the weight.
+// ---------- the reference chain: SAMPLE-LAB section 11, scenario S5 ----------
+// Check weight W-010 (10 g, class E2) is found +0.18 mg at recalibration. These records are the
+// view of the engine's chain result for the base case (section 11.3). When `@domain/chain` lands,
+// ChainScreen takes this shape from it instead of from here; the kit computes none of these numbers.
 
 export type ChainState = 'out-of-tolerance' | 'in-question' | 'affected' | 'cleared';
 
 export interface ChainItem {
   id: string;
-  title: string;            // what it is
+  title: string;
   state: ChainState;
   from?: string;            // start of its own window
   fromNote?: string;        // the evidence that starts it
-  reason: string;           // why it is at this level, in plain words
-  count?: { n: number; noun: string };
-  action?: string;          // the one step that resolves it
-  parents?: string[];
+  to?: string;              // end of the window (the lock, or a later independent check)
+  closedNote?: string;      // set when a later independent check closed the window
+  reason: string;
+  runs?: { affected: number; cleared: number };
+  locked?: boolean;
+  action?: string;
 }
 
 export interface ChainLevel { name: string; items: ChainItem[] }
 
-export const chainFound = { at: '2026-12-09T14:20', ref: 'Report KAL-26-08817, accredited mass lab' };
+export const chainFound = { at: '2026-12-09T14:00', recorded: '2026-12-11T09:15', assessed: '2026-12-11T09:20' };
 
 export const chain: ChainLevel[] = [
   {
     name: 'Reference standard',
     items: [
       {
-        id: 'CW-100-02', title: '100 g check weight, class E2', state: 'out-of-tolerance',
-        from: '2026-01-14T10:00', fromNote: 'Last calibration, 14 Jan',
-        reason: 'Found +0.45 mg at recalibration; class E2 allows ±0.16 mg',
+        id: 'W-010', title: '10 g check weight, class E2, set CW-1', state: 'out-of-tolerance',
+        from: '2026-11-04T11:00', fromNote: 'Intercomparison with REF-10, 4 Nov', to: '2026-12-09T14:00',
+        reason: 'Found +0.18 mg at recalibration; class E2 allows ±0.05 mg. Quarantined until it is replaced',
+        action: 'Request a replacement weight',
       },
     ],
   },
@@ -211,33 +224,30 @@ export const chain: ChainLevel[] = [
     name: 'Instruments checked with it',
     items: [
       {
-        id: 'BAL-1', title: 'Mettler Toledo XPR205', state: 'in-question', parents: ['CW-100-02'],
-        from: '2026-05-25T09:00', fromNote: 'External calibration, 25 May',
-        reason: 'Its daily checks used CW-100-02, so they no longer prove it. The last evidence without that weight is its external calibration',
-        action: 'Re-check BAL-1 with CW-100-01',
-      },
-      {
-        id: 'BAL-2', title: 'Mettler Toledo MS4002TS', state: 'cleared', parents: ['CW-100-02'],
-        reason: 'Checked every day with CW-500-01, never with CW-100-02',
+        id: 'BAL-1', title: 'Mettler Toledo XPR205', state: 'in-question', locked: true,
+        from: '2026-11-04T07:50', fromNote: 'Daily 10 g check, 4 Nov', to: '2026-12-11T09:20',
+        reason: 'Its daily 10 g checks used W-010, so each could hide up to 0.38 mg (its 0.20 mg limit plus the weight’s 0.18 mg), more than the ±0.10 mg calibration limit at 10 g',
+        action: 'Record a 10 g check with another weight',
       },
     ],
   },
   {
-    name: 'Instruments calibrated on those',
+    name: 'Pipettes checked on that balance',
     items: [
       {
-        id: 'PIP-10', title: 'Eppendorf Research plus 0.5–10 µL', state: 'in-question', parents: ['BAL-1'],
-        from: '2026-06-30T11:00', fromNote: 'External calibration, 30 Jun',
-        reason: 'Its monthly checks were weighed on BAL-1. At 10 µL a 0.45 mg balance error is 4.5 %, beyond the pipette’s ±1.2 %',
-        action: 'Re-check PIP-10 on BAL-2',
+        id: 'PIP-200', title: 'Eppendorf Research plus 20–200 µL', state: 'in-question', locked: true,
+        from: '2026-10-10T10:00', fromNote: 'Monthly check, 10 Oct', to: '2026-12-11T09:20',
+        reason: 'Its check of 10 Nov read −0.45 %; with BAL-1’s 0.38 mg on 200 mg it could be 0.64 %, outside ±0.6 %, so that check no longer counts',
+        action: 'Record a PIP-200 check on another balance',
       },
       {
-        id: 'PIP-200', title: 'Eppendorf Research plus 20–200 µL', state: 'cleared', parents: ['BAL-1'],
-        reason: 'At 200 µL the same 0.45 mg is 0.23 %, inside the pipette’s ±0.6 %, so its checks still hold',
+        id: 'PIP-10', title: 'Eppendorf Research plus 0.5–10 µL', state: 'cleared',
+        from: '2026-10-22T10:00', fromNote: 'Monthly check, 22 Oct', to: '2026-11-29T13:00', closedNote: 'Service check, 29 Nov',
+        reason: 'Its check of 21 Nov could be off by 4.7 %, but the manufacturer’s service on 29 Nov found −0.4 % on its own balance. That closes the window, assuming no step change',
       },
       {
-        id: 'PIP-1000', title: 'Eppendorf Research plus 100–1000 µL', state: 'cleared', parents: ['BAL-1'],
-        reason: 'At 1000 µL the same 0.45 mg is 0.05 %, far inside ±0.6 %',
+        id: 'PIP-1000', title: 'Eppendorf Research plus 100–1000 µL', state: 'cleared',
+        reason: 'Its check of 29 Nov read −0.31 %; adding BAL-1’s 0.04 % gives 0.35 %, still inside ±0.6 %, so the check stands',
       },
     ],
   },
@@ -245,20 +255,21 @@ export const chain: ChainLevel[] = [
     name: 'Runs that relied on them',
     items: [
       {
-        id: 'BAL-1 weighings', title: 'Standard weighings, API-117 assay', state: 'affected', parents: ['BAL-1'],
-        reason: '25 mg weighings; the method allows ±0.05 mg, less than the 0.45 mg BAL-1 may be off',
-        count: { n: 38, noun: 'runs' },
+        id: 'BAL-1 weighings', title: 'Weighings on BAL-1', state: 'affected',
+        from: '2026-11-04T07:50', to: '2026-12-11T09:20', runs: { affected: 5, cleared: 9 },
+        reason: 'Loads of 1 to 2 g allowing ±0.2 or ±0.25 mg are affected. Buffer salts allow ±1.0 mg, and 25 mg standards sit in the range the BAL-LOW check proves',
       },
       {
-        id: 'BAL-1 buffers', title: 'Buffer and media preparation', state: 'cleared', parents: ['BAL-1'],
-        reason: 'The method allows ±5 mg, far above 0.45 mg',
-        count: { n: 22, noun: 'runs' },
+        id: 'PIP-200 runs', title: 'Pipetting with PIP-200', state: 'affected',
+        from: '2026-10-10T10:00', to: '2026-12-11T09:20', runs: { affected: 6, cleared: 14 },
+        reason: 'Standard dilutions allow ±0.5 %, less than 0.64 %. ELISA, qPCR and potency runs allow 1 to 2 %',
       },
       {
-        id: 'PIP-10 runs', title: 'Residual host cell DNA, qPCR', state: 'affected', parents: ['PIP-10'],
-        reason: '10 µL additions; the method allows ±1.0 %, less than the 4.5 % PIP-10 may be off',
-        count: { n: 9, noun: 'plates' },
+        id: 'PIP-10 runs', title: 'Pipetting with PIP-10', state: 'cleared',
+        from: '2026-10-22T10:00', to: '2026-11-29T13:00', runs: { affected: 0, cleared: 5 },
+        reason: 'qPCR additions in its window are covered by the later independent service check',
       },
     ],
   },
 ];
+
