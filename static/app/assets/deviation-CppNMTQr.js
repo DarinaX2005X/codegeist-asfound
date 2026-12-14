@@ -1,1 +1,0 @@
-import{j as e,N as t}from"./index-iRiDeVSz.js";function a(i){return e.jsxs("section",{className:"bt-empty",children:[e.jsx("h1",{className:"bt-title",children:"Deviation"}),e.jsx(t,{title:"Not built yet",children:"The deviation page comes in a later part."})]})}export{a as default};

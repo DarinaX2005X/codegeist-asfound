@@ -24,14 +24,17 @@ export interface Instrument {
 // ---------- HPLC-3, the main scenario ----------
 
 export const ovenParam: Parameter = {
-  key: 'oven', label: 'Column oven temperature at 40 °C', short: 'column oven', unit: '°C', limit: 1.0, tracedPoint: 40, decimals: 1,
+  key: 'oven', label: 'Column oven temperature at 40 °C', short: 'column oven', unit: '°C', limit: 1.0, tracedPoint: 40, points: [25, 40, 60], decimals: 1,
 };
+/** The sensitivity case from SAMPLE-LAB section 7: the 60 °C point fails too. */
+export const hplc3AsFound60: Record<number, number> = { 25: 0.2, 40: 1.4, 60: 1.2 };
 
-const wk = (id: string, at: string, error: number): Evidence => ({ id, at, kind: 'check', title: 'Weekly oven check', covers: true, error, pass: true, ref: `OVEN-WK ${at.slice(0, 10)}` });
-const sst = (id: string, at: string): Evidence => ({ id, at, kind: 'check', title: 'System suitability', covers: false, error: 0, pass: true });
+// the weekly check proves the 40 °C point only; system suitability proves no oven point at all
+const wk = (id: string, at: string, error: number): Evidence => ({ id, at, kind: 'check', title: 'Weekly oven check', covers: [40], error, pass: true, ref: `OVEN-WK ${at.slice(0, 10)}` });
+const sst = (id: string, at: string): Evidence => ({ id, at, kind: 'check', title: 'System suitability', covers: [], error: 0, pass: true });
 
 export const hplc3Evidence: Evidence[] = [
-  { id: 'cal-0611', at: '2026-06-11T10:00', kind: 'calibration', title: 'Six-month calibration', covers: true, error: 0.3, pass: true, ref: 'AGL-CS-2026-061127' },
+  { id: 'cal-0611', at: '2026-06-11T10:00', kind: 'calibration', title: 'Six-month calibration', covers: [25, 40, 60], error: 0.3, pass: true, ref: 'AGL-CS-2026-061127' },
   wk('wk-1104', '2026-11-04T11:30', 0.2),
   wk('wk-1111', '2026-11-11T11:30', 0.1),
   wk('wk-1118', '2026-11-18T11:30', 0.3),
@@ -40,7 +43,7 @@ export const hplc3Evidence: Evidence[] = [
   sst('sst-1203', '2026-12-03T08:10'), sst('sst-1204', '2026-12-04T07:40'), sst('sst-1205', '2026-12-05T08:05'),
   sst('sst-1206', '2026-12-06T08:30'), sst('sst-1207', '2026-12-07T08:00'), sst('sst-1208', '2026-12-08T08:30'),
   sst('sst-1209', '2026-12-09T08:00'), sst('sst-1210', '2026-12-10T06:40'),
-  { id: 'cal-1210', at: '2026-12-10T10:00', kind: 'calibration', title: 'Six-month calibration, Agilent service', covers: true, error: 1.4, pass: false, ref: 'AGL-CS-2026-121044' },
+  { id: 'cal-1210', at: '2026-12-10T10:00', kind: 'calibration', title: 'Six-month calibration, Agilent service', covers: [25, 40, 60], error: 1.4, pass: false, ref: 'AGL-CS-2026-121044' },
 ];
 export const hplc3Failing = hplc3Evidence[hplc3Evidence.length - 1];
 export const hplc3AsFound: AsFound = { 25: 0.2, 40: 1.4, 60: 0.4 };
@@ -108,14 +111,14 @@ export const hplc3Runs: Run[] = [
 // ---------- the board ----------
 
 const ev = (id: string, at: string, kind: Evidence['kind'], title: string, error: number, pass = true): Evidence =>
-  ({ id, at, kind, title, covers: true, error, pass });
+  ({ id, at, kind, title, covers: [0], error, pass });
 const param = (key: string, label: string, short: string, unit: string, limit: number, tracedPoint: number, decimals: number): Parameter =>
-  ({ key, label, short, unit, limit, tracedPoint, decimals });
+  ({ key, label, short, unit, limit, tracedPoint, points: [tracedPoint], decimals });
 
 export const instruments: Instrument[] = [
   {
     id: 'HPLC-3', maker: 'Agilent', model: '1260 Infinity II LC', location: 'Analytical lab, bench 3',
-    health: 'out-of-tolerance', parameter: ovenParam, evidence: hplc3Evidence.filter((e) => e.covers),
+    health: 'out-of-tolerance', parameter: ovenParam, evidence: hplc3Evidence.filter((e) => e.covers.includes(40)),
     calibrationDue: '2027-06-10', lockedSince: NOW,
   },
   {
@@ -168,3 +171,94 @@ export const bookings: Booking[] = [
   { id: 'B-304', instrument: 'HPLC-1', start: '2026-12-11T13:00', end: '2026-12-11T17:30', person: 'Priya Raman', method: 'RP-HPLC assay, API-117' },
 ];
 export const attempt: Booking = { id: 'draft', instrument: 'HPLC-3', start: '2026-12-11T13:00', end: '2026-12-11T17:30', person: 'Priya Raman', method: 'RP-HPLC assay, API-117' };
+
+// ---------- the reference chain: a check weight fails (sample scenario, invented records) ----------
+// The lab's 100 g class E2 check weight comes back from its accredited recalibration found
+// +0.45 mg off (maximum permissible error ±0.16 mg). Everything it proved is in question; each
+// questioned item gets its own window from its last evidence that did not depend on it.
+// Bound used below: an instrument checked with the weight may be off by as much as the weight.
+
+export type ChainState = 'out-of-tolerance' | 'in-question' | 'affected' | 'cleared';
+
+export interface ChainItem {
+  id: string;
+  title: string;            // what it is
+  state: ChainState;
+  from?: string;            // start of its own window
+  fromNote?: string;        // the evidence that starts it
+  reason: string;           // why it is at this level, in plain words
+  count?: { n: number; noun: string };
+  action?: string;          // the one step that resolves it
+  parents?: string[];
+}
+
+export interface ChainLevel { name: string; items: ChainItem[] }
+
+export const chainFound = { at: '2026-12-09T14:20', ref: 'Report KAL-26-08817, accredited mass lab' };
+
+export const chain: ChainLevel[] = [
+  {
+    name: 'Reference standard',
+    items: [
+      {
+        id: 'CW-100-02', title: '100 g check weight, class E2', state: 'out-of-tolerance',
+        from: '2026-01-14T10:00', fromNote: 'Last calibration, 14 Jan',
+        reason: 'Found +0.45 mg at recalibration; class E2 allows ±0.16 mg',
+      },
+    ],
+  },
+  {
+    name: 'Instruments checked with it',
+    items: [
+      {
+        id: 'BAL-1', title: 'Mettler Toledo XPR205', state: 'in-question', parents: ['CW-100-02'],
+        from: '2026-05-25T09:00', fromNote: 'External calibration, 25 May',
+        reason: 'Its daily checks used CW-100-02, so they no longer prove it. The last evidence without that weight is its external calibration',
+        action: 'Re-check BAL-1 with CW-100-01',
+      },
+      {
+        id: 'BAL-2', title: 'Mettler Toledo MS4002TS', state: 'cleared', parents: ['CW-100-02'],
+        reason: 'Checked every day with CW-500-01, never with CW-100-02',
+      },
+    ],
+  },
+  {
+    name: 'Instruments calibrated on those',
+    items: [
+      {
+        id: 'PIP-10', title: 'Eppendorf Research plus 0.5–10 µL', state: 'in-question', parents: ['BAL-1'],
+        from: '2026-06-30T11:00', fromNote: 'External calibration, 30 Jun',
+        reason: 'Its monthly checks were weighed on BAL-1. At 10 µL a 0.45 mg balance error is 4.5 %, beyond the pipette’s ±1.2 %',
+        action: 'Re-check PIP-10 on BAL-2',
+      },
+      {
+        id: 'PIP-200', title: 'Eppendorf Research plus 20–200 µL', state: 'cleared', parents: ['BAL-1'],
+        reason: 'At 200 µL the same 0.45 mg is 0.23 %, inside the pipette’s ±0.6 %, so its checks still hold',
+      },
+      {
+        id: 'PIP-1000', title: 'Eppendorf Research plus 100–1000 µL', state: 'cleared', parents: ['BAL-1'],
+        reason: 'At 1000 µL the same 0.45 mg is 0.05 %, far inside ±0.6 %',
+      },
+    ],
+  },
+  {
+    name: 'Runs that relied on them',
+    items: [
+      {
+        id: 'BAL-1 weighings', title: 'Standard weighings, API-117 assay', state: 'affected', parents: ['BAL-1'],
+        reason: '25 mg weighings; the method allows ±0.05 mg, less than the 0.45 mg BAL-1 may be off',
+        count: { n: 38, noun: 'runs' },
+      },
+      {
+        id: 'BAL-1 buffers', title: 'Buffer and media preparation', state: 'cleared', parents: ['BAL-1'],
+        reason: 'The method allows ±5 mg, far above 0.45 mg',
+        count: { n: 22, noun: 'runs' },
+      },
+      {
+        id: 'PIP-10 runs', title: 'Residual host cell DNA, qPCR', state: 'affected', parents: ['PIP-10'],
+        reason: '10 µL additions; the method allows ±1.0 %, less than the 4.5 % PIP-10 may be off',
+        count: { n: 9, noun: 'plates' },
+      },
+    ],
+  },
+];

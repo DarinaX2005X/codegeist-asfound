@@ -87,8 +87,8 @@ function Shell() {
             </span>
           ) : null}
         </div>
-        <nav className="bt-appbar__nav" aria-label="Benchtrace">
-          <Tabs label="Benchtrace" value={place} onChange={(v) => navigate(`/${v}`)} tabs={PLACES.map(({ value, label }) => ({ value, label }))} />
+        <nav className="bt-appbar__nav" aria-label="Asfound">
+          <Tabs label="Asfound" value={place} onChange={(v) => navigate(`/${v}`)} tabs={PLACES.map(({ value, label }) => ({ value, label }))} />
         </nav>
         <div className="bt-appbar__end"><AskLabDesk /></div>
       </header>

@@ -8,7 +8,7 @@ app:
     confluence:
       required: false
   rovo:
-    tag: bench
+    tag: asfound
     description: Calibration impact for lab instruments, bookings and deviations
     keywords:
       - calibration
@@ -21,7 +21,7 @@ modules:
       resource: app
       resolver:
         function: resolver
-      title: Benchtrace
+      title: Asfound
       layout: blank
       pages:
         - title: Board
@@ -39,7 +39,7 @@ modules:
       resolver:
         function: resolver
       title: Runs to decide
-      label: Benchtrace
+      label: Asfound
       displayConditions:
         entityPropertyExists:
           entity: issue
@@ -65,8 +65,8 @@ modules:
       resource: app
       resolver:
         function: resolver
-      title: Benchtrace deviation status
-      description: Live state of a Benchtrace deviation and its dispositions
+      title: Asfound deviation status
+      description: Live state of an Asfound deviation and its dispositions
 
   rovo:agent:
     - key: lab-desk
@@ -240,7 +240,7 @@ modules:
 
   rovo:mcp:
     - key: benchtrace-mcp
-      name: Benchtrace
+      name: Asfound
       tools:
         - instrument-status
         - whats-due

@@ -7,15 +7,15 @@ import { TriageList } from '../object/TriageList';
 import { Button, Field } from '../components/controls';
 import { Icon } from '../components/Icon';
 import { Person, StateSign } from '../components/display';
-import { hplc3AsFound, hplc3Evidence, hplc3Failing, hplc3Runs, lastCalibration, methods, NOW, ovenParam } from '../data/sample';
-import { fmt, lastGoodBefore, triage, type AsFound } from '../domain/triage';
+import { hplc3AsFound, hplc3Evidence, hplc3Failing, hplc3Runs, methods, NOW, ovenParam } from '../data/sample';
+import { fmt, triage, type AsFound } from '../domain/triage';
 import { day, dayTime, days } from '../object/time';
 
 const parse = (s: string) => Number(s.trim().replace('−', '-').replace(',', '.'));
 const bad = (s: string) => s.trim() === '' || Number.isNaN(parse(s)) || Math.abs(parse(s)) > 20;
 
-export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
-  const [raw, setRaw] = useState<Record<number, string>>({ 25: '0.2', 40: '1.4', 60: '0.4' });
+export function ImpactScreen({ onOpen, initial = { 25: '0.2', 40: '1.4', 60: '0.4' } }: { onOpen?: () => void; initial?: Record<number, string> }) {
+  const [raw, setRaw] = useState<Record<number, string>>(initial);
   const [focusRun, setFocusRun] = useState<string | null>(null);
   const asFound: AsFound = useMemo(() => {
     const out: AsFound = {};
@@ -24,11 +24,15 @@ export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
   }, [raw]);
   const failing = useMemo(() => ({ ...hplc3Failing, error: asFound[40] }), [asFound]);
   const fails = Object.values(asFound).some((v) => Math.abs(v) > ovenParam.limit);
-  const { items, window } = useMemo(() => triage(ovenParam, hplc3Evidence, failing, asFound, hplc3Runs, methods), [failing, asFound]);
-  const lastGood = lastGoodBefore(hplc3Evidence, failing)!;
+  const { items, window, windows } = useMemo(() => triage(ovenParam, hplc3Evidence, failing, asFound, hplc3Runs, methods), [failing, asFound]);
+  const lastGood = window.from;
   const inWin = items.filter((i) => i.verdict !== 'outside');
   const affected = inWin.filter((i) => i.verdict === 'affected');
   const owners = [...new Map(affected.map((i) => [`${i.run.person}|${i.run.project}`, i.run])).values()];
+  const open = windows.filter((w) => w.failed);
+  const earliest = [...(open.length ? open : windows)].sort((a, b) => a.from.at.localeCompare(b.from.at))[0];
+  const finding = (open.length ? open : windows.filter((w) => w.point === 40)).map((w) => `${fmt(w.error, ovenParam)} at ${w.point} °C`);
+  const others = windows.filter((w) => w.point !== ovenParam.tracedPoint);
 
   return (
     <div className="bt-screen bt-impact">
@@ -43,7 +47,7 @@ export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
         <header className="bt-impact__head">
           <div className="bt-impact__id">
             <p className="bt-tag">HPLC-3</p>
-            <h1 className="bt-title">Column oven read {fmt(asFound[40], ovenParam)} at 40 °C during calibration</h1>
+            <h1 className="bt-title">Column oven read {finding.join(' and ')} during calibration</h1>
             <dl className="bt-impact__facts">
               <div className="bt-kv bt-kv--stack"><dt className="bt-label">Instrument</dt><dd>Agilent 1260 Infinity II LC</dd></div>
               <div className="bt-kv bt-kv--stack"><dt className="bt-label">Certificate</dt><dd>{hplc3Failing.ref}</dd></div>
@@ -54,7 +58,7 @@ export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
             <p className={`bt-display ${affected.length ? 'bt-signal-text' : ''}`}>{affected.length}</p>
             <div>
               <p className="bt-strong">{affected.length === 1 ? 'run affected' : 'runs affected'}</p>
-              <p className="bt-label">out of {inWin.length} on HPLC-3 since the weekly oven check on {day(lastGood.at)}</p>
+              <p className="bt-label">out of {inWin.length} on HPLC-3 since the {earliest.from.title.toLowerCase()} on {day(earliest.from.at)}</p>
             </div>
           </div>
         </header>
@@ -81,7 +85,7 @@ export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
             <div className="bt-legend" aria-label="Legend">
               <LegendItem kind="check">Weekly oven check</LegendItem>
               <LegendItem kind="sst">System suitability, does not check the oven</LegendItem>
-              <LegendItem kind="window">{`Suspect window, ${days(window.from.at, window.to.at)} days`}</LegendItem>
+              <LegendItem kind="window">{`40 °C window, ${days(window.from.at, window.to.at)} days`}</LegendItem>
               <LegendItem kind="affected">Affected</LegendItem>
               <LegendItem kind="cleared">Cleared</LegendItem>
             </div>
@@ -99,10 +103,13 @@ export function ImpactScreen({ onOpen }: { onOpen?: () => void }) {
             focusRun={focusRun}
             onFocusRun={setFocusRun}
             drawIn
+            windows={windows}
             label={`HPLC-3 evidence trace. ${affected.length} of ${inWin.length} runs in the suspect window are affected.`}
           />
           <p className="bt-label bt-stage__foot">
-            The window starts at the last weekly oven check, not at the last calibration on {day(lastCalibration.at)}, which would put {days(lastCalibration.at, hplc3Failing.at)} days of runs in question.
+            The weekly oven check proves only the 40 °C point, so the 40 °C window starts there. {' '}
+            {others.map((w) => `The ${w.point} °C point was last proven by the ${w.from.title.toLowerCase()} on ${day(w.from.at)}; `
+              + (w.failed ? `it read ${fmt(w.error, ovenParam)}, so its window reaches back ${days(w.from.at, hplc3Failing.at)} days.` : `it read ${fmt(w.error, ovenParam)}, within the limit, so it opens no window.`)).join(' ')}
           </p>
         </section>
 

@@ -2,5 +2,5 @@
 import { Notice } from '../kit/components/display';
 
 export default function Macro() {
-  return <Notice title="Benchtrace deviation status">The live state of this deviation appears here.</Notice>;
+  return <Notice title="Asfound deviation status">The live state of this deviation appears here.</Notice>;
 }

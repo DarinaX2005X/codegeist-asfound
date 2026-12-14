@@ -23,11 +23,11 @@ export async function call<T>(key: string, payload: Record<string, unknown> = {}
     const invoke = await bridgeInvoke();
     const res = (await invoke(key, payload)) as Result<T> | undefined;
     if (res && typeof res === 'object' && 'ok' in res) return res;
-    return { ok: false, error: { code: 'internal', message: 'Benchtrace answered in an unexpected way. Try again.', retryable: true } };
+    return { ok: false, error: { code: 'internal', message: 'Asfound answered in an unexpected way. Try again.', retryable: true } };
   } catch (e) {
     const message = e instanceof Error && /network|fetch|timeout/i.test(e.message)
-      ? 'Benchtrace could not be reached. Check the connection and try again.'
-      : 'Benchtrace could not finish this request. Try again.';
+      ? 'Asfound could not be reached. Check the connection and try again.'
+      : 'Asfound could not finish this request. Try again.';
     return { ok: false, error: { code: 'internal', message, retryable: true } };
   }
 }

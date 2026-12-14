@@ -9,7 +9,7 @@
   dot outside the bracket = affected, dot inside = cleared. The same grammar as the mark.
 */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Evidence, Parameter, Triaged } from '../domain/triage';
+import type { Evidence, Parameter, PointWindow, Triaged } from '../domain/triage';
 import { fmt } from '../domain/triage';
 import { clock, day, dayTime, days, t } from './time';
 
@@ -27,6 +27,7 @@ export interface TraceProps {
   onFocusRun?: (id: string | null) => void;
   drawIn?: boolean;
   quietNotes?: boolean;
+  windows?: PointWindow[];    // per calibrated point: drawn as rows under the time axis
   label: string;
 }
 
@@ -44,7 +45,7 @@ function useWidth<T extends HTMLElement>() {
 }
 
 export function EvidenceTrace(props: TraceProps) {
-  const { parameter: p, evidence, items, failing, lastGood, range, now, lockedSince, height = 340, focusRun, onFocusRun, drawIn, quietNotes, label } = props;
+  const { parameter: p, evidence, items, failing, lastGood, range, now, lockedSince, height = 340, focusRun, onFocusRun, drawIn, quietNotes, label, windows } = props;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [played, setPlayed] = useState(!drawIn);
   useEffect(() => {
@@ -76,13 +77,17 @@ export function EvidenceTrace(props: TraceProps) {
   for (let v = -Math.floor(ymax); v <= Math.floor(ymax); v += 1) yTicks.push(v);
 
   const inRange = (iso: string) => t(iso) >= x0 && t(iso) <= x1;
-  const covering = evidence.filter((e) => e.covers).sort((a, b) => t(a.at) - t(b.at));
+  const covering = evidence.filter((e) => e.covers.includes(p.tracedPoint)).sort((a, b) => t(a.at) - t(b.at));
   const good = covering.filter((e) => !failing || e.id !== failing.id);
   // the line enters from the left edge if earlier evidence exists
   const prior = good.filter((e) => !inRange(e.at)).pop();
   const shown = good.filter((e) => inRange(e.at));
   const solidPts = [...(prior ? [{ x: pad.l, y: Y(prior.error) }] : []), ...shown.map((e) => ({ x: X(e.at), y: Y(e.error) }))];
-  const sst = evidence.filter((e) => !e.covers && inRange(e.at));
+  const sst = evidence.filter((e) => e.covers.length === 0 && inRange(e.at));
+  // one row per calibrated point under the time axis: its own window, side by side
+  const stripTop = plotB + 56;
+  const rowH = 30;
+  const stripH = windows && windows.length > 1 ? windows.length * rowH + 40 : 0;
 
   const wx0 = lastGood ? Math.max(pad.l, X(lastGood.at)) : 0;
   const wx1 = failing ? X(failing.at) : 0;
@@ -93,9 +98,9 @@ export function EvidenceTrace(props: TraceProps) {
   const cap = narrow ? 3.5 : 5;
 
   return (
-    <div className={`bt-trace ${played ? 'is-played' : ''}`} ref={ref} style={{ height: H }}>
+    <div className={`bt-trace ${played ? 'is-played' : ''}`} ref={ref} style={{ height: H + stripH }}>
       {width > 0 ? (
-        <svg width={W} height={H} role="img" aria-label={label} className="bt-trace__svg">
+        <svg width={W} height={H + stripH} role="img" aria-label={label} className="bt-trace__svg">
           <defs>
             <pattern id="bt-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="7" height="7" fill="var(--bt-signal-wash)" />
@@ -156,7 +161,7 @@ export function EvidenceTrace(props: TraceProps) {
             return (
               <g
                 key={it.run.id}
-                className={`bt-run bt-run--${it.verdict} ${unused ? 'bt-run--unused' : ''} ${focused ? 'is-focused' : ''}`}
+                className={`bt-run bt-run--${it.verdict} ${unused ? 'bt-run--unused' : ''} ${it.reasonKind === 'proven' ? 'bt-run--proven' : ''} ${focused ? 'is-focused' : ''}`}
                 style={{ '--d': `${delay}ms` } as CSSProperties}
                 tabIndex={0}
                 role="button"
@@ -174,7 +179,7 @@ export function EvidenceTrace(props: TraceProps) {
                     <line x1={x} x2={x} y1={top} y2={bot} className="bt-run__stem" />
                     {clipped ? null : <line x1={x - cap} x2={x + cap} y1={top} y2={top} className="bt-run__cap" />}
                     {clipped ? null : <line x1={x - cap} x2={x + cap} y1={bot} y2={bot} className="bt-run__cap" />}
-                    {it.error !== null ? <circle cx={x} cy={Y(it.error)} r={narrow ? 3 : 3.75} className="bt-run__dot" /> : null}
+                    {it.error !== null && it.reasonKind !== 'proven' ? <circle cx={x} cy={Y(it.error)} r={narrow ? 3 : 3.75} className="bt-run__dot" /> : null}
                   </>
                 )}
                 {focused ? (
@@ -205,7 +210,7 @@ export function EvidenceTrace(props: TraceProps) {
                 <>
                   <text x={wx0 - 8} y={pad.t - 36} textAnchor="end" className="bt-trace__note">Last good: {lastGood.title.toLowerCase()}</text>
                   <text x={wx0 - 8} y={pad.t - 19} textAnchor="end" className="bt-trace__note bt-trace__note--quiet">{dayTime(lastGood.at)}</text>
-                  <text x={wx0 + 8} y={pad.t - 36} className="bt-trace__note bt-trace__note--signal">Suspect window, {days(lastGood.at, failing.at)} days</text>
+                  <text x={wx0 + 8} y={pad.t - 36} className="bt-trace__note bt-trace__note--signal">{windows ? `${p.tracedPoint} ${p.unit} window` : 'Suspect window'}, {days(lastGood.at, failing.at)} days</text>
                   <text x={wx0 + 8} y={pad.t - 19} className="bt-trace__note bt-trace__note--quiet">to the failed calibration, {day(failing.at)} {clock(failing.at)}</text>
                 </>
               ) : (
@@ -218,7 +223,35 @@ export function EvidenceTrace(props: TraceProps) {
             </g>
           ) : null}
           <line x1={X(now)} x2={X(now)} y1={pad.t - 12} y2={plotB} className="bt-trace__now" />
-          {!narrow ? <text x={X(now)} y={plotB + 40} textAnchor="middle" className="bt-trace__axis bt-trace__axis--now">Now</text> : null}
+          {!narrow ? <text x={X(now) + 4} y={plotB + 40} textAnchor="middle" className="bt-trace__axis bt-trace__axis--now">Now</text> : null}
+
+          {/* each calibrated point's own window, side by side on the same time axis */}
+          {stripH ? (
+            <g className="bt-points">
+              <text x={pad.l} y={stripTop - 12} className="bt-trace__note">Window per calibrated point</text>
+              {[...windows!].sort((a, b) => a.point - b.point).map((w, i) => {
+                const y = stripTop + i * rowH;
+                const raw0 = X(w.from.at);
+                const off = raw0 < pad.l;
+                const bx0 = Math.max(pad.l, raw0);
+                const bx1 = X(w.to.at);
+                const value = fmt(w.error, p);
+                const since = `${w.from.title.toLowerCase()}, ${day(w.from.at)}`;
+                const text = narrow ? value : w.failed ? `${value}, since the ${since}` : `${value}, within the limit`;
+                const inside = off || bx1 - bx0 > 280;
+                return (
+                  <g key={w.point} className={`bt-points__row ${w.failed ? 'is-open' : ''}`}>
+                    <text x={pad.l - 10} y={y + 17} textAnchor="end" className="bt-points__pt">{w.point} {p.unit}</text>
+                    <rect x={bx0} y={y + 3} width={Math.max(2, bx1 - bx0)} height={20} rx={2} className="bt-points__bar" />
+                    {off ? <path d={`M${pad.l + 7} ${y + 7} L${pad.l + 2} ${y + 13} L${pad.l + 7} ${y + 19}`} className="bt-points__off" /> : null}
+                    <text x={inside ? bx0 + (off ? 14 : 8) : bx0 - 8} y={y + 17} textAnchor={inside ? 'start' : 'end'} className="bt-points__txt">
+                      {text}{off && !narrow ? ` (before this view)` : ''}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          ) : null}
         </svg>
       ) : null}
       <p className="bt-visually-hidden" aria-live="polite">{failing ? `${affected} of ${inWindow.length} runs in the window are affected.` : ''}</p>
@@ -242,7 +275,7 @@ export function MiniTrace({
   const X = (iso: string) => 2 + ((t(iso) - x0) / (x1 - x0)) * (width - 4);
   const ymax = Math.max(p.limit * 1.8, ...evidence.map((e) => Math.abs(e.error) * 1.2));
   const Y = (v: number) => 8 + ((ymax - v) / (2 * ymax)) * (height - 16);
-  const ev = [...evidence].filter((e) => e.covers).sort((a, b) => t(a.at) - t(b.at));
+  const ev = [...evidence].filter((e) => e.covers.length > 0).sort((a, b) => t(a.at) - t(b.at));
   const good = ev.filter((e) => e.pass);
   const fail = ev.find((e) => !e.pass);
   const last = good[good.length - 1];
@@ -275,7 +308,7 @@ export function MiniTrace({
 export function MiniPoints({ parameter: p, evidence, now }: { parameter: Parameter; evidence: Evidence[]; now: string }) {
   const [x0, x1] = miniSpan(now);
   const ymax = Math.max(p.limit * 1.8, ...evidence.map((e) => Math.abs(e.error) * 1.2));
-  const ev = evidence.filter((e) => e.covers && t(e.at) >= x0);
+  const ev = evidence.filter((e) => e.covers.length > 0 && t(e.at) >= x0);
   return (
     <>
       {ev.map((e) => (

@@ -20,7 +20,7 @@ export default function Settings(_props: ScreenProps) {
     <section className="bt-empty" aria-labelledby="set-title">
       <h1 id="set-title" className="bt-title">Settings</h1>
       {state.error ? <Notice tone="caution" title="Settings could not load">{state.error.message}</Notice>
-        : <Notice title="Where Benchtrace writes">The Jira project for deviation issues, the service desk for repair requests and the Confluence space for reports are chosen here.</Notice>}
+        : <Notice title="Where Asfound writes">The Jira project for deviation issues, the service desk for repair requests and the Confluence space for reports are chosen here.</Notice>}
     </section>
   );
 }

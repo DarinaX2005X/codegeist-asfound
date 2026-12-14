@@ -6,7 +6,7 @@ type ActionContext = { principal?: { accountId?: string } } & Record<string, unk
 type ActionResult = { ok: boolean; message: string; data?: unknown; link?: string };
 
 const notBuilt = (name: string) => async (_payload: ActionPayload, _context: ActionContext): Promise<ActionResult> =>
-  ({ ok: false, message: `${name} is not available yet in this version of Benchtrace.` });
+  ({ ok: false, message: `${name} is not available yet in this version of Asfound.` });
 
 export const instrumentStatus = notBuilt('Instrument status');
 export const whatsDue = notBuilt('What is due');

@@ -19,6 +19,7 @@ function short(it: Triaged, p: Parameter) {
   if (it.reasonKind === 'unused') return `Does not use the ${p.short}`;
   if (it.error === null) return it.reason;
   const e = fmt(it.error, p);
+  if (it.reasonKind === 'proven') return `${it.point} ${p.unit} proven good after this run`;
   if (it.reasonKind === 'unknown') return `Set point not recorded, worst error ${e} used`;
   if (it.reasonKind === 'over') return `Reads ${e} at ${it.method.setPoint} ${p.unit}, outside`;
   if (it.reasonKind === 'wider') return `${e} at ${it.method.setPoint} ${p.unit} is within the wider tolerance`;

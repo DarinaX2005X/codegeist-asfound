@@ -13,7 +13,7 @@ const word = {
 } as const;
 
 export function InstrumentTag({ inst, now, onOpen, affectedRuns, hover }: { inst: Instrument; now: string; onOpen?: () => void; affectedRuns?: number; hover?: boolean }) {
-  const good = inst.evidence.filter((e) => e.pass && e.covers).sort((a, b) => a.at.localeCompare(b.at));
+  const good = inst.evidence.filter((e) => e.pass && e.covers.length > 0).sort((a, b) => a.at.localeCompare(b.at));
   const last = good[good.length - 1];
   const fail = inst.evidence.find((e) => !e.pass);
   return (

@@ -1,1 +1,0 @@
-import{j as t,N as e}from"./index-iRiDeVSz.js";function a(s){return t.jsxs("section",{className:"bt-empty",children:[t.jsx("h1",{className:"bt-title",children:"Impact"}),t.jsx(e,{title:"Not built yet",children:"The impact view comes in a later part."})]})}export{a as default};
