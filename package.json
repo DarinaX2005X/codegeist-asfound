@@ -1,0 +1,27 @@
+{
+  "name": "benchtrace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forge app: which runs a failed calibration touched, and the deviation work that follows",
+  "scripts": {
+    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm --prefix ui run typecheck",
+    "postinstall": "npm --prefix ui install --no-audit --no-fund",
+    "build": "npm --prefix ui run build",
+    "judge": "tsx scripts/judge-path.ts",
+    "lint": "forge lint",
+    "deploy:dev": "npm run build && forge deploy -e development --non-interactive",
+    "deploy:prod": "npm run build && forge deploy -e production --non-interactive"
+  },
+  "dependencies": {
+    "@forge/api": "8.6.0",
+    "@forge/events": "3.0.12",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,344 @@
+app:
+  id: ari:cloud:ecosystem::app/962e6c46-25cb-413c-89fb-70bc49aaad22
+  runtime:
+    name: nodejs24.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: bench
+    description: Calibration impact for lab instruments, bookings and deviations
+    keywords:
+      - calibration
+      - lab instruments
+      - deviation
+
+modules:
+  jira:globalPage:
+    - key: benchtrace
+      resource: app
+      resolver:
+        function: resolver
+      title: Benchtrace
+      layout: blank
+      pages:
+        - title: Board
+          route: board
+        - title: Calendar
+          route: calendar
+        - title: Deviations
+          route: deviations
+        - title: Settings
+          route: settings
+
+  jira:issueContext:
+    - key: benchtrace-runs
+      resource: app
+      resolver:
+        function: resolver
+      title: Runs to decide
+      label: Benchtrace
+      displayConditions:
+        entityPropertyExists:
+          entity: issue
+          propertyKey: benchtrace
+
+  jira:entityProperty:
+    - key: benchtrace-issue-property
+      entityType: issue
+      propertyKey: benchtrace
+      values:
+        - path: opKey
+          type: string
+          searchAlias: btOpKey
+        - path: deviationId
+          type: string
+          searchAlias: btDeviation
+        - path: kind
+          type: string
+          searchAlias: btKind
+
+  macro:
+    - key: benchtrace-deviation-status
+      resource: app
+      resolver:
+        function: resolver
+      title: Benchtrace deviation status
+      description: Live state of a Benchtrace deviation and its dispositions
+
+  rovo:agent:
+    - key: lab-desk
+      name: Lab desk
+      description: Books shared lab instruments, reports calibration results and shows
+        which runs a failure affects
+      prompt: resource:agent;lab-desk.txt
+      conversationStarters:
+        - Is HPLC-3 free tomorrow morning?
+        - What is due for calibration in the next two weeks?
+        - Which runs did the HPLC-3 oven failure affect?
+      actions:
+        - instrument-status
+        - whats-due
+        - book-instrument
+        - report-result
+        - show-impact
+        - open-deviation
+        - record-disposition
+
+  action:
+    - key: instrument-status
+      name: Instrument status
+      function: actionInstrumentStatus
+      actionVerb: GET
+      description: |
+        Show whether a lab instrument can be used now: calibration state, lock and its reason, last good evidence and the next free slots.
+      inputs:
+        instrument:
+          title: Instrument
+          type: string
+          required: true
+          description: Instrument id or name as the lab writes it, for example HPLC-3
+    - key: whats-due
+      name: What is due
+      function: actionWhatsDue
+      actionVerb: GET
+      description: |
+        List instruments that are overdue or due for calibration or maintenance, with open service requests.
+      inputs:
+        withinDays:
+          title: Within days
+          type: integer
+          required: false
+          description: How many days ahead to look; 14 when not given
+    - key: book-instrument
+      name: Book instrument
+      function: actionBookInstrument
+      actionVerb: CREATE
+      description: |
+        Book a lab instrument for a run for the person in the chat. Refuses locked, overdue or already booked time and says why.
+      inputs:
+        instrument:
+          title: Instrument
+          type: string
+          required: true
+          description: Instrument id or name, for example HPLC-3
+        start:
+          title: Start
+          type: string
+          required: true
+          description: Start of the run in ISO 8601 with time zone offset
+        durationMinutes:
+          title: Duration in minutes
+          type: integer
+          required: true
+          description: How long the run occupies the instrument
+        method:
+          title: Method
+          type: string
+          required: false
+          description: Method id or name, for example M-RPA-117
+        project:
+          title: Project
+          type: string
+          required: false
+          description: Project code, for example STAB
+        samples:
+          title: Samples
+          type: string
+          required: false
+          description: Sample ids separated by commas
+    - key: report-result
+      name: Report calibration or check result
+      function: actionReportResult
+      actionVerb: CREATE
+      description: |
+        Record an as-found error for one calibrated point of an instrument and return which runs it puts under suspicion. Does not open a deviation.
+      inputs:
+        instrument:
+          title: Instrument
+          type: string
+          required: true
+          description: Instrument id or name
+        parameter:
+          title: Parameter
+          type: string
+          required: true
+          description: Calibrated parameter, for example column oven temperature
+        point:
+          title: Calibrated point
+          type: number
+          required: false
+          description: The set point that was measured, for example 40
+        asFoundError:
+          title: As-found error
+          type: number
+          required: true
+          description: Measured minus reference, in the parameter's unit, for example 1.4
+        measuredAt:
+          title: Measured at
+          type: string
+          required: false
+          description: When the value was measured, ISO 8601; now when not given
+    - key: show-impact
+      name: Show impact
+      function: actionShowImpact
+      actionVerb: GET
+      description: |
+        Show the runs affected and cleared by an instrument's latest failure or by a deviation, with the reason for each, grouped by owner.
+      inputs:
+        instrument:
+          title: Instrument
+          type: string
+          required: false
+          description: Instrument id or name
+        deviation:
+          title: Deviation
+          type: string
+          required: false
+          description: Deviation key, for example DEV-002
+    - key: open-deviation
+      name: Open deviation
+      function: actionOpenDeviation
+      actionVerb: TRIGGER
+      description: |
+        Open the deviation for an instrument's latest failing result: lock the instrument and create the owner issues, the service request and the impact report.
+      inputs:
+        instrument:
+          title: Instrument
+          type: string
+          required: true
+          description: Instrument id or name
+    - key: record-disposition
+      name: Record disposition
+      function: actionRecordDisposition
+      actionVerb: UPDATE
+      description: |
+        Record what happens to one affected run: retest, accept with a justification, or discard.
+      inputs:
+        deviation:
+          title: Deviation
+          type: string
+          required: true
+          description: Deviation key, for example DEV-002
+        run:
+          title: Run
+          type: string
+          required: true
+          description: Run id as shown in the deviation
+        disposition:
+          title: Disposition
+          type: string
+          required: true
+          description: retest, accept or discard
+        justification:
+          title: Justification
+          type: string
+          required: false
+          description: Required for accept
+
+  rovo:mcp:
+    - key: benchtrace-mcp
+      name: Benchtrace
+      tools:
+        - instrument-status
+        - whats-due
+        - book-instrument
+        - report-result
+        - show-impact
+        - open-deviation
+        - record-disposition
+
+  scheduledTrigger:
+    - key: due-sweep
+      function: dueSweep
+      interval: day
+    - key: schema-retry
+      function: schemaRetry
+      interval: hour
+
+  trigger:
+    - key: app-lifecycle
+      function: enqueueMigration
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  consumer:
+    - key: schema-migrations
+      queue: schema-migrations
+      function: runMigration
+    - key: site-setup
+      queue: site-setup
+      function: runSiteSetup
+    - key: deviation-work
+      queue: deviation-work
+      function: runDeviationWork
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: actionInstrumentStatus
+      handler: index.actionInstrumentStatus
+    - key: actionWhatsDue
+      handler: index.actionWhatsDue
+    - key: actionBookInstrument
+      handler: index.actionBookInstrument
+    - key: actionReportResult
+      handler: index.actionReportResult
+    - key: actionShowImpact
+      handler: index.actionShowImpact
+    - key: actionOpenDeviation
+      handler: index.actionOpenDeviation
+    - key: actionRecordDisposition
+      handler: index.actionRecordDisposition
+    - key: dueSweep
+      handler: index.dueSweep
+      timeoutSeconds: 300
+    - key: schemaRetry
+      handler: index.schemaRetry
+    - key: enqueueMigration
+      handler: index.enqueueMigration
+    - key: runMigration
+      handler: index.runMigration
+      timeoutSeconds: 900
+    - key: runSiteSetup
+      handler: index.runSiteSetup
+      timeoutSeconds: 300
+    - key: runDeviationWork
+      handler: index.runDeviationWork
+      timeoutSeconds: 300
+
+resources:
+  - key: app
+    path: static/app
+  - key: agent
+    path: resources/agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - manage:jira-configuration
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - read:cmdb-object:jira
+    - read:cmdb-schema:jira
+    - read:cmdb-type:jira
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - write:space:confluence
+    - read:confluence-content.all
+    - write:confluence-content
+    - write:confluence-file
+  content:
+    styles:
+      - unsafe-inline

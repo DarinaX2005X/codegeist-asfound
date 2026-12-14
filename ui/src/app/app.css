@@ -1,0 +1,10 @@
+/* Shell layout only. Every value comes from the kit tokens (DESIGN.md, System). */
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--bt-bench); }
+.bt-shell { min-height: 100vh; }
+.bt-shell__main { max-width: var(--bt-content-max); margin: 0 auto; padding: 24px 32px 48px; }
+.bt-shell__loading { display: flex; flex-direction: column; gap: 16px; }
+.bt-empty { display: flex; flex-direction: column; gap: 16px; max-width: 72ch; }
+@media (max-width: 760px) {
+  .bt-shell__main { padding: 16px 16px 32px; }
+}

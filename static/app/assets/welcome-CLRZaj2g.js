@@ -1,0 +1,1 @@
+import{j as e,N as t}from"./index-iRiDeVSz.js";function r(s){return e.jsxs("section",{className:"bt-empty",children:[e.jsx("h1",{className:"bt-title",children:"Welcome"}),e.jsx(t,{title:"Not built yet",children:"The first page for an empty site comes with the sample lab."})]})}export{r as default};

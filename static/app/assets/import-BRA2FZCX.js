@@ -1,0 +1,1 @@
+import{j as t,N as e}from"./index-iRiDeVSz.js";function n(s){return t.jsxs("section",{className:"bt-empty",children:[t.jsx("h1",{className:"bt-title",children:"Import"}),t.jsx(e,{title:"Not built yet",children:"Import of instruments, runs and evidence from CSV comes in a later part."})]})}export{n as default};
