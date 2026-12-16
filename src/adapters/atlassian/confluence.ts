@@ -1,10 +1,11 @@
-// Confluence side of a deviation: the impact report page (v2 API), its `benchtrace` page property, read-back, and the new
+// Confluence side of a deviation: the impact report page (v2 API), its Asfound page property, read-back, and the new
 // version written at closure. A Jira-only install answers 4xx (or the call throws): that is "Confluence not connected".
+import { RECORD_PROPERTY_KEY } from '../../domain/forge-keys';
 import type { AtlassianClient, AtlassianResponse, Actor } from './client';
 import { path } from './client';
 import { errorText, retryLater, transient, type StepResult } from './jira';
 
-export const PAGE_PROPERTY_KEY = 'benchtrace';
+export const PAGE_PROPERTY_KEY = RECORD_PROPERTY_KEY;
 
 export interface PageProperty { v: 1; labId: string; kind: 'impact_report' | 'audit_pack'; deviationId?: string; instrumentId?: string; opKey: string }
 

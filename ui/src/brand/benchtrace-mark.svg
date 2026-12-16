@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Benchtrace">
-<g fill="currentColor"><rect x="3" y="9" width="12" height="3" rx="0.5"/><rect x="7.5" y="9" width="3" height="12"/><rect x="3" y="18" width="12" height="3" rx="0.5"/></g>
-<circle fill="currentColor" class="bt-mark-dot" cx="19.2" cy="4.6" r="2.9"/>
-</svg>

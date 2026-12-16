@@ -194,7 +194,7 @@ export interface Reminder {
 }
 
 /** Properties written on Atlassian objects (PLAN: Atlassian side markers). */
-export interface BenchtraceIssueProperty {
+export interface AsfoundIssueProperty {
   v: 1;
   labId: LabId;
   deviationId: string;

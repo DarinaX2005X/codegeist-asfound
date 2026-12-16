@@ -1,4 +1,5 @@
 // Only the Atlassian HTTP APIs and SQL boundary are simulated. Never bundled into the Forge app.
+import { SITE_PAGE_KEY } from '../src/domain/forge-keys';
 import { createServer } from '../ui/node_modules/vite/dist/node/index.js';
 import { dispatch } from '../src/resolvers/index.ts';
 import { setStore, MemoryStore } from '../src/store/index.ts';
@@ -24,7 +25,7 @@ const server = await createServer({
         for await(const data of req){ raw+=data; if(raw.length>5_000_000)throw new Error('Input too large'); }
         const {key,payload}=JSON.parse(raw);
         if(key==='lab.setup')throw new Error('Site setup requires Jira. Local integrations use the test project.');
-        const result = await dispatch(key,payload,{moduleKey:'benchtrace',environmentType:'DEVELOPMENT'},'judge-account');
+        const result = await dispatch(key,payload,{moduleKey:SITE_PAGE_KEY,environmentType:'DEVELOPMENT'},'judge-account');
         res.setHeader('Content-Type','application/json');
         res.end(JSON.stringify(result));
       }catch(error){res.end(JSON.stringify({ok:false,error:{code:'local',message:String(error)}}));}

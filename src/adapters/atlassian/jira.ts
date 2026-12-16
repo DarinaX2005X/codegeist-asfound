@@ -1,11 +1,12 @@
-// Jira side of a deviation: owner issues with the `benchtrace` issue property (set in the create call, so a crash after
+// Jira side of a deviation: owner issues with the indexed issue property (set in the create call, so a crash after
 // create still leaves the property the lookup finds), JQL lookup by the indexed property, read-back, transitions, comments.
 // Everything goes through AtlassianClient so the judge path can use the recording fake.
+import { RECORD_PROPERTY_KEY } from '../../domain/forge-keys';
 import type { AtlassianClient, AtlassianResponse, Actor } from './client';
 import { path } from './client';
-import type { BenchtraceIssueProperty } from '../../domain/types';
+import type { AsfoundIssueProperty } from '../../domain/types';
 
-export const PROPERTY_KEY = 'benchtrace';
+export const PROPERTY_KEY = RECORD_PROPERTY_KEY;
 
 /** What one external step produced: the object, a retryable hiccup, or a failure the person must act on. */
 export type StepResult =
@@ -70,7 +71,7 @@ export interface CreateIssue {
   description: Adf;
   labels: string[];
   assigneeAccountId?: string | null;
-  property: BenchtraceIssueProperty;
+  property: AsfoundIssueProperty;
 }
 
 export async function createIssue(client: AtlassianClient, as: Actor, c: CreateIssue): Promise<StepResult> {
@@ -102,7 +103,7 @@ export async function createIssue(client: AtlassianClient, as: Actor, c: CreateI
 }
 
 /** Reads the issue back and makes sure our property is on it (sets it when the read shows it missing). */
-export async function readBackIssue(client: AtlassianClient, as: Actor, key: string, property: BenchtraceIssueProperty): Promise<StepResult> {
+export async function readBackIssue(client: AtlassianClient, as: Actor, key: string, property: AsfoundIssueProperty): Promise<StepResult> {
   const r = await client.request<{ key: string; id: string; self?: string; properties?: Record<string, { opKey?: string }> }>({
     product: 'jira', as, method: 'GET', path: path`/rest/api/3/issue/${key}` + `?fields=summary,status&properties=${PROPERTY_KEY}`,
   });
@@ -116,15 +117,15 @@ export async function readBackIssue(client: AtlassianClient, as: Actor, key: str
   return { ok: true, key: r.json.key, id: r.json.id, url: base ? `${base}/browse/${r.json.key}` : '' };
 }
 
-export async function setIssueProperty(client: AtlassianClient, as: Actor, key: string, property: BenchtraceIssueProperty): Promise<StepResult> {
+export async function setIssueProperty(client: AtlassianClient, as: Actor, key: string, property: AsfoundIssueProperty): Promise<StepResult> {
   const r = await client.request({ product: 'jira', as, method: 'PUT', path: path`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}`, body: property });
   if (transient(r)) return retryLater(r, 'Jira');
   if (r.status >= 300) return { ok: false, retry: false, code: 'property_not_set', message: `Asfound could not mark ${key} (${errorText(r)}).` };
   return { ok: true, key, id: '', url: '' };
 }
 
-export async function readIssueProperty(client: AtlassianClient, as: Actor, key: string): Promise<BenchtraceIssueProperty | null> {
-  const r = await client.request<{ value?: BenchtraceIssueProperty }>({ product: 'jira', as, method: 'GET', path: path`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}` });
+export async function readIssueProperty(client: AtlassianClient, as: Actor, key: string): Promise<AsfoundIssueProperty | null> {
+  const r = await client.request<{ value?: AsfoundIssueProperty }>({ product: 'jira', as, method: 'GET', path: path`/rest/api/3/issue/${key}/properties/${PROPERTY_KEY}` });
   return r.status === 200 && r.json?.value && r.json.value.v === 1 ? r.json.value : null;
 }
 

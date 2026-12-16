@@ -1,5 +1,5 @@
 {
-  "name": "benchtrace",
+  "name": "asfound",
   "version": "0.1.0",
   "private": true,
   "description": "Forge app: which runs a failed calibration touched, and the deviation work that follows",

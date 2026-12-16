@@ -1,6 +1,7 @@
 // Live deviation status inside the Confluence report (the "Asfound deviation status" macro).
-// The report page carries the deviation id as a macro parameter (and as the page property `benchtrace`); this reads the
+// The report page carries the deviation id as a macro parameter (and as the Asfound page property); this reads the
 // deviation from the same shared database as the Jira pages, so the block is always current. Without data it says why.
+import { RECORD_PROPERTY_KEY } from '@domain/forge-keys';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { LabId } from '@domain/types';
 import { call } from '../app/api';
@@ -37,7 +38,7 @@ async function findTarget(): Promise<Target> {
     if (fromConfig) return { deviationId: fromConfig, labId: lab };
     const pageId = ext.content?.id ?? ext.contentId;
     if (pageId) {
-      const res = await bridge.requestConfluence(`/wiki/api/v2/pages/${encodeURIComponent(String(pageId))}/properties?key=benchtrace`);
+      const res = await bridge.requestConfluence(`/wiki/api/v2/pages/${encodeURIComponent(String(pageId))}/properties?key=${RECORD_PROPERTY_KEY}`);
       if (res.ok) {
         const json = (await res.json()) as { results?: { value?: { deviationId?: string; labId?: string } }[] };
         const v = json.results?.[0]?.value;

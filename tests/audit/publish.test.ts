@@ -1,3 +1,4 @@
+import { RECORD_PROPERTY_KEY } from '../../src/domain/forge-keys';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAtlassian, recordingClient, setAtlassian } from '../../src/adapters/atlassian/client';
@@ -33,7 +34,7 @@ test('An instrument history is read back, reused without writes, and refreshed o
   assert.match(page.body,/found \+1.3.*left \+0.4/);
   for (const disposition of ['accept','retest','discard']) assert.ok(page.body.includes(disposition));
   assert.ok(page.body.includes('Bookings and runs'));
-  assert.equal((page.properties.benchtrace as {kind:string}).kind,'audit_pack');
+  assert.equal((page.properties[RECORD_PROPERTY_KEY] as {kind:string}).kind,'audit_pack');
   assert.deepEqual(await publish('INC-ST-1'),first);
   assert.equal(page.version,1);
   await store.insertEvidence([{

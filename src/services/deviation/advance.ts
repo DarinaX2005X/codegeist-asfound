@@ -2,8 +2,9 @@
 // artifact (lease 60 s), looks it up before creating, creates it only when missing, reads it back and stores key + URL, or
 // a readable failure. Rate limits and 5xx leave it pending for the next advance; nothing is ever shown as created unless
 // it was read back.
+import { STATUS_MACRO_KEY } from '../../domain/forge-keys';
 import { AppError } from '../../domain/result';
-import type { Artifact, BenchtraceIssueProperty, Deviation, LabId } from '../../domain/types';
+import type { Artifact, AsfoundIssueProperty, Deviation, LabId } from '../../domain/types';
 import type { Store } from '../../store/store';
 import { getAtlassian, type AtlassianClient } from '../../adapters/atlassian/client';
 import {
@@ -25,7 +26,7 @@ const MAX_ATTEMPTS = 8;
 export interface AdvanceResult { deviation: Deviation; artifacts: Artifact[]; done: boolean }
 export interface AdvanceOptions { client?: AtlassianClient; wait?: (ms: number) => Promise<void> }
 
-const labels = (ctx: DeviationContext) => (ctx.lab.isSample ? ['benchtrace', 'benchtrace-sample'] : ['benchtrace']);
+const labels = (ctx: DeviationContext) => (ctx.lab.isSample ? ['asfound', 'asfound-sample'] : ['asfound']);
 const samplePrefix = (ctx: DeviationContext) => (ctx.lab.isSample ? '[Sample lab] ' : '');
 
 export async function advance(store: Store, labId: LabId, deviationId: string, actor: Actor, now: string, opts: AdvanceOptions = {}): Promise<AdvanceResult> {
@@ -95,7 +96,7 @@ export function processArtifact(ctx: DeviationContext, a: Artifact, actor: Actor
   }
 }
 
-const property = (ctx: DeviationContext, a: Artifact): BenchtraceIssueProperty => ({
+const property = (ctx: DeviationContext, a: Artifact): AsfoundIssueProperty => ({
   v: 1, labId: ctx.lab.id, deviationId: ctx.deviation.id, opKey: a.opKey, kind: a.kind,
   ...(a.ownerId ? { ownerId: a.ownerId } : {}), ...(a.projectKey ? { projectKey: a.projectKey } : {}),
 });
@@ -216,7 +217,7 @@ export function reportLab(ctx: DeviationContext, actor: Actor | null, accounts: 
     bookings: ctx.bookings,
     accounts,
     now: new Date().toISOString(),
-    ...(m ? { macro: { extensionId: `${m[1]}/${m[2]}/static/benchtrace-deviation-status` } } : {}),
+    ...(m ? { macro: { extensionId: `${m[1]}/${m[2]}/static/${STATUS_MACRO_KEY}` } } : {}),
   };
 }
 

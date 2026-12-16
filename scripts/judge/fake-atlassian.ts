@@ -1,6 +1,7 @@
 // Recording fake of Jira, JSM and Confluence REST for the judge path. Answers the calls the deviation fan-out makes
 // with the shapes the real APIs returned on the demo site (PLAN probes 1, 2, 7). Keeps state so lookups after a create
 // find the object, which is what proves "a second advance creates nothing".
+import { RECORD_PROPERTY_KEY } from '../../src/domain/forge-keys';
 import { recordingClient, type AtlassianRequest, type AtlassianResponse, type RecordedCall } from '../../src/adapters/atlassian/client';
 
 interface FakeIssue { key: string; id: string; fields: Record<string, unknown>; properties: Record<string, unknown> }
@@ -54,7 +55,7 @@ export function fakeAtlassian() {
       respond: (req: AtlassianRequest) => {
         const jql = String(body(req).jql ?? '');
         const op = /btOpKey\s*=\s*"([^"]+)"/.exec(jql)?.[1] ?? /opKey\s*=\s*"([^"]+)"/.exec(jql)?.[1];
-        const found = op ? issues.filter((i) => (i.properties.benchtrace as { opKey?: string } | undefined)?.opKey === op) : [];
+        const found = op ? issues.filter((i) => (i.properties[RECORD_PROPERTY_KEY] as { opKey?: string } | undefined)?.opKey === op) : [];
         return json(200, { issues: found.map((i) => ({ key: i.key, id: i.id, fields: i.fields })) });
       },
     },

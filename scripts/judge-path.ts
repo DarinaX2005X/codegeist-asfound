@@ -1,6 +1,7 @@
 // npm run judge: the two-minute judge path (PROJECT.md) as a command, on the in-memory store and a recording Atlassian fake.
 // Each step calls the same resolvers and actions the UI and Rovo call. A step whose part is not built yet reports
 // NOT BUILT (and the command exits non-zero) so this command shows progress across stages. Expected numbers: SAMPLE-LAB.md.
+import { SITE_PAGE_KEY } from '../src/domain/forge-keys';
 import { setStore, MemoryStore } from '../src/store';
 import { setAtlassian } from '../src/adapters/atlassian/client';
 import { dispatch } from '../src/resolvers';
@@ -18,7 +19,7 @@ setStore(store);
 const atlassian = fakeAtlassian();
 setAtlassian(atlassian.client);
 
-const context = { moduleKey: 'benchtrace', environmentType: 'DEVELOPMENT', extension: {} };
+const context = { moduleKey: SITE_PAGE_KEY, environmentType: 'DEVELOPMENT', extension: {} };
 const ACCOUNT = 'judge-account';
 
 async function call<T>(key: string, payload: Record<string, unknown>): Promise<T> {

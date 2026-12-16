@@ -1,4 +1,4 @@
-// Benchtrace impact engine: the one implementation of the triage rules (the kit's triage.ts must not diverge from it).
+// Asfound impact engine: the one implementation of the triage rules (the kit's triage.ts must not diverge from it).
 // Pure and isomorphic: no Node or browser imports, so the same code runs in Forge functions,
 // in the Custom UI (live what-if while the as-found value is typed) and in local tests.
 //

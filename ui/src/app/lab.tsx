@@ -1,6 +1,7 @@
 // Which lab the person is looking at ('main' or 'sample') and what the shell knows about the site.
 // Every screen passes `labId` in its payloads (resolvers check it). `lab.get` is built by 03.1; until then the shell
 // works on 'main' and says what is missing instead of inventing state.
+import { SITE_PAGE_KEY } from '@domain/forge-keys';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { LabId } from '@domain/types';
 import { useRouter } from './router';
@@ -22,14 +23,14 @@ interface LabValue {
 }
 
 const LabContext = createContext<LabValue | null>(null);
-const KEY = 'benchtrace.lab';
+const KEY = 'asfound.lab';
 
 export function LabProvider({ children }: { children: ReactNode }) {
   const {query} = useRouter();
   const [labId, setLabIdState] = useState<LabId>(() => {
     const q = query.get('lab');
     if(q === 'sample' || q === 'main') return q;
-    try { return localStorage.getItem(KEY) === 'sample' ? 'sample' : 'main'; }
+    try { return (localStorage.getItem(KEY) ?? localStorage.getItem(`${SITE_PAGE_KEY}.lab`)) === 'sample' ? 'sample' : 'main'; }
     catch { return 'main'; }
   });
   const [info, setInfo] = useState<LabInfo | null>(null);

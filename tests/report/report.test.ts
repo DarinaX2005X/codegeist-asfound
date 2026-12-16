@@ -1,4 +1,5 @@
 // Report builder on the SAMPLE-LAB scenario: storage format validity, content, closure version, trace.
+import { STATUS_MACRO_KEY } from '../../src/domain/forge-keys';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assessImpact } from '../../src/domain/impact';
@@ -193,7 +194,7 @@ test('the same input gives the same bytes', () => {
 });
 
 test('a macro reference embeds the live status block with the deviation id', () => {
-  const out = buildImpactReport(dev(), assessment, artifacts, { ...lab, macro: { extensionId: 'app/env/static/benchtrace-deviation-status' } });
+  const out = buildImpactReport(dev(), assessment, artifacts, { ...lab, macro: { extensionId: `app/env/static/${STATUS_MACRO_KEY}` } });
   checkStorage(out.storage);
   assert.match(out.storage, /<ac:adf-extension>/);
   assert.match(out.storage, />d1</);

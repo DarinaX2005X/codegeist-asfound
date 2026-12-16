@@ -30,7 +30,7 @@ export interface ReportMethod {
 
 /** The Forge macro that shows the deviation's live status inside the page. Left out when not known. */
 export interface ReportMacroRef {
-  /** Extension id of the static macro: `<appId>/<environmentId>/static/benchtrace-deviation-status`. */
+  /** Extension id of the static macro: `<appId>/<environmentId>/static/<macroKey>`. */
   extensionId: string;
 }
 
