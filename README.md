@@ -3,29 +3,26 @@
   <img width="100%" src="docs/readme/header.svg" alt="Asfound. Which runs need review after a failed calibration?">
 </picture>
 
-**Asfound for Jira** helps a laboratory quality team trace a failed calibration to individual runs, sample IDs and owners. Enter the error found before adjustment. See which methods it could affect. A reviewer decides what happens to each flagged run.
+**Asfound for Jira** shows which runs a failed calibration may have affected. It compares the error with the tolerance of each run’s method and sends the work to its owner after confirmation. QA decides whether the results can be used.
 
-[Try locally](#try-locally) · [Follow a reference](#follow-a-reference) · [Connect a site](#connect-a-site) · [Check the calculation](#check-the-calculation)
+[![Changing the oven error from +1.4 to +2.2 °C puts two more runs under review](docs/readme/readings.webp)](docs/readme/oven.png)
 
-[![Changing two certificate readings changes the review window and the runs under review](docs/readme/readings.webp)](docs/readme/oven.png)
-
-*Captured in the local app with synthetic records. Select the image to inspect a full-size still.*
+*In this synthetic example, R03 and R10 allow ±2.0 °C. Select the image for the full certificate view.*
 
 ## Try locally
 
-From this directory, use Node.js 22 and npm. The preview was exercised on Windows with Node 22.23.5 and npm 10.9.9. Install both dependency trees from their lockfiles. Run the two install commands from the repository root, or use `npm run setup`.
+Use Node.js 22 and npm in the repository root.
 
 ```powershell
-npm ci
-npm ci --prefix ui
+npm run setup
 npm run dev
 ```
 
-Open [127.0.0.1:5397](http://127.0.0.1:5397). The first page asks which runs need review. Use `$env:ASFOUND_PORT='5398'` before starting if the port is occupied. No environment file, credentials or database server are needed. This is a loopback-only preview with an in-memory store, a test identity and simulated Atlassian requests. Restart the process to clear its records.
+Open [127.0.0.1:5397](http://127.0.0.1:5397). For another port, set `$env:ASFOUND_PORT='5398'` before starting. The local preview keeps records in memory and simulates Atlassian requests. Restart it to clear those records.
 
-1. Choose **+1.4 °C** and **Try the sample certificate**. The lab clock follows New York time. Sample dates move with the day the lab is created.
-2. HPLC-3 failed its oven check at 40 °C. Open **Why this window?** and **Run ledger**. Run R01 used a method allowing ±1.0 °C. R03 used the same set point but allowed ±2.0 °C. Only R01 enters review at this reading.
-3. Edit the **As found** values and compare these outcomes before saving.
+1. Change the HPLC-3 oven error to **+2.2 °C**. Select **03** to see why the run now needs review.
+2. Choose **Review sample runs**. Open **Evidence** for the last passing check or **Run ledger** for owners, samples and reasons.
+3. Compare the **As found** values before saving.
 
 | Error at 40 °C | Error at 60 °C | Runs examined | Need review | What changed |
 | ---: | ---: | ---: | ---: | --- |
@@ -33,25 +30,23 @@ Open [127.0.0.1:5397](http://127.0.0.1:5397). The first page asks which runs nee
 | +2.2 °C | +0.4 °C | 14 | 11 | Two more runs now exceed the wider method tolerance. |
 | +1.4 °C | +1.2 °C | 105 | 20 | The weekly check never tested 60 °C. That point reaches back to the previous full calibration. |
 
-4. Restore **+1.4** and **+0.4**. Select **Review & save** and **Save result**. The server validates the certificate and recomputes the assessment.
-5. Select **Review next steps**, then **Review deviation**. Check what will be created before confirming. The sample groups nine affected runs into three Jira issues by owner and project, one Jira Service Management repair request and one Confluence report.
-6. In **Deviations**, select an owner, expand the sample list and choose **Retest**, **Accept** or **Discard**. Confirm to save a decision. Acceptance requires a written justification of at least ten characters. Closing requires decisions for every affected run. A booking lock can remain until there is sufficient evidence that the instrument is back within limits.
+4. Restore **+1.4** and **+0.4**, then **Save result**. The server recomputes the assessment.
+5. Select **Review deviation**. Confirm to lock HPLC-3 and create three owner issues, a Jira Service Management repair request and a Confluence report.
+6. Select an owner and **Decide** on a run. Choose **Retest**, **Accept** or **Discard**, then confirm. Acceptance requires a written justification of at least ten characters. Closing the deviation requires decisions on every affected run. A booking lock can remain until a passing result is recorded.
 
-![A deviation with a method limit, four runs for the selected owner, sample IDs and linked follow-up work](docs/readme/decision.png)
-
-*Local preview. Linked issue and request keys are simulated.*
+![Priya’s four runs and the decision for R01 in the local preview](docs/readme/decision.png)
 
 ## Follow a reference
 
-Select **Sample cases → Trace W-010**. A check weight read +0.18 mg. Which later records relied on it? The linked balance BAL-1 and pipette PIP-200 need attention. PIP-10 has an independent subsequent result. PIP-1000 stays within its margin. In the sample, 11 of 39 downstream runs need review.
+Open **Sample cases** and choose **Trace a failed weight**. An error of +0.18 mg on W-010 puts 11 of 39 downstream runs under review. Choose **Reference chain** to see why the balance and each pipette have different outcomes.
 
-![Reference weight, balance and three pipettes with separate windows and reasons](docs/readme/chain.png)
+![Five runs on BAL-1 and six on PIP-200 need review](docs/readme/chain.png)
 
-The trace follows the recorded references on each check. It uses explicit error bounds and a no-step-change assumption where a later independent result closes a window. Missing links cannot be inferred. A depth limit can leave a branch for manual review. A cleared run passed this screening rule. Only the laboratory can determine whether a result can be relied upon.
+The trace uses recorded links and error bounds. A later independent result can close a window under a no-step-change assumption. Missing links cannot be inferred. Branches beyond the depth limit need manual review. Cleared means the run passed this screening rule.
 
 ## Work with a site lab
 
-- In **My lab → Import records**, use **Fill from template** and **Check rows**. Inspect the preview before importing instruments, then a run log and passing evidence. On sites with Jira Assets, an AQL search can add instrument rows. Check the calibration points, units and limits before committing. Record failures from the instrument page.
+- In your site lab, under **Import records**, use **Fill from template** and **Check rows**. Inspect the preview before importing instruments, then a run log and passing evidence. On sites with Jira Assets, an AQL search can add instrument rows. Check the calibration points, units and limits before committing. Record failures from the instrument page.
 - Under **Bookings**, choose a start and a duration of 1, 2, 4 or 8 hours. Instruments are sorted by their first available slot. A selected slot fills the booking form. Check the 24-hour and week views for conflicts, locks and displaced reservations.
 - From an instrument, choose **Publish audit record** to create or refresh its Confluence page. The history can include sample identifiers, owners and decisions. Check the space readership before publication. From a linked Jira issue, **Runs to decide** shows that owner's work.
 - Where Rovo is enabled, use **Ask Lab desk**. After recording the first HPLC-3 result, ask *“In the sample lab, which runs would enter review if the HPLC-3 column oven error at 40 °C were +2.2 °C? Compare only.”* The comparison returns the additional run IDs without editing the measured value.
@@ -102,4 +97,4 @@ This Codegeist 2026 prototype supports investigation. It has no independent appr
 
 ## Materials
 
-The invented lab and methods come from the [sample generator](src/sample/generate.ts). The application builds on the existing Benchtrace TypeScript engine, Forge services and Asfound UI kit in this repository. The React interface bundles [Archivo](docs/readme/Archivo-LICENSE.txt) through Fontsource under SIL OFL 1.1. The header uses the local outlined wordmark. The [capture script](scripts/readme-media.py) refreshes the first example and reference chain from a fresh local server with Python Playwright, Chromium and FFmpeg with animated WebP support.
+The invented lab and methods come from the [sample generator](src/sample/generate.ts). The application builds on the existing Benchtrace TypeScript engine, Forge services and Asfound UI kit in this repository. The React interface bundles [Archivo](docs/readme/Archivo-LICENSE.txt) through Fontsource under SIL OFL 1.1. The header uses the local outlined wordmark. The [capture script](scripts/readme-media.py) records the slider, certificate, deviation and reference chain from a fresh local server with Python Playwright, Chromium and FFmpeg with animated WebP support.

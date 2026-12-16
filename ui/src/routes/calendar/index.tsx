@@ -101,7 +101,7 @@ export default function Calendar({ query }: ScreenProps) {
     <section className="af-cal" aria-label="Bookings">
       <header className="af-cal-actions">
         <div>
-          <h1 className="bt-title">Instrument bookings</h1>
+          <h1 className="bt-title">Bookings</h1>
           <p className="bt-body bt-quiet">
             {day ? dayName(date, true) : dayName(week, true) + ' – ' + dayName(dates[6], true)}{' '}
             {dates.at(-1)!.slice(0, 4)} in {data.timeZone}
@@ -126,7 +126,7 @@ export default function Calendar({ query }: ScreenProps) {
       <div className="af-cal-actions af-search">
         <div className="af-cal-nav">
           <Field
-            label="Find an instrument"
+            label="Instrument"
             type="search"
             placeholder="ID, model or location"
             value={filter}
@@ -241,7 +241,7 @@ export default function Calendar({ query }: ScreenProps) {
                               'af-slot ' +
                               (r.displacedByDeviationId ? 'af-displaced' : r.status === 'completed' ? 'af-past' : '')
                             }
-                            title={r.owner + ' · ' + r.projectKey}
+                            title={r.owner + ', ' + r.projectKey}
                             onClick={() => choose({ asset, date: d, run: r })}
                           >
                             <b>
@@ -249,7 +249,7 @@ export default function Calendar({ query }: ScreenProps) {
                               {r.localEnd.slice(0, 10) > d ? '24:00' : r.localEnd.slice(-5)}
                             </b>
                             <span>{r.projectKey}</span>
-                            <span>{r.owner}</span>
+                            <span className="bt-visually-hidden">{r.owner}</span>
                             {r.displacedByDeviationId && <strong>Displaced</strong>}
                           </button>
                         ))}

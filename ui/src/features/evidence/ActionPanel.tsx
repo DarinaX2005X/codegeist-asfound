@@ -49,7 +49,7 @@ function PlanList({ scene, plan, instrumentId, detail }: { scene: Scene; plan: P
       <li>
         <Icon name="issue" size={20} />
         <div>
-          <p className="bt-strong">{plan.issues.length === 1 ? '1 Jira issue for its owner' : `${plan.issues.length} Jira issues, one per owner and project`}</p>
+          <p className="bt-strong">{plan.issues.length === 1 ? '1 Jira issue for its owner' : `${plan.issues.length} Jira issues`}</p>
           <div className="bt-act__people">
             {plan.issues.map((i) => (
               <Person
@@ -65,15 +65,15 @@ function PlanList({ scene, plan, instrumentId, detail }: { scene: Scene; plan: P
       <li>
         <Icon name="wrench" size={20} />
         <div>
-          <p className="bt-strong">Service request in Jira Service Management</p>
-          <p className="bt-label">Repair and recalibration of {instrumentId}, with the certificate values</p>
+          <p className="bt-strong">Jira Service Management request</p>
+          <p className="bt-label">Repair and recalibrate {instrumentId}</p>
         </div>
       </li>
       <li>
         <Icon name="page" size={20} />
         <div>
           <p className="bt-strong">Impact assessment in Confluence</p>
-          <p className="bt-label">For QA: the windows, the evidence used and not used, every run with its reason</p>
+          <p className="bt-label">Evidence and reasons for every run</p>
         </div>
       </li>
     </ul>
@@ -109,7 +109,6 @@ export function OpenDeviationPanel({ scene, assessment, instrumentId, onOpen, ex
     return (
       <aside className="bt-act" aria-label="Deviation">
         <h2 className="bt-heading">{existing.number} is {existing.status === 'closed' ? 'closed' : 'open'}</h2>
-        <p className="bt-body bt-quiet">View locks, follow-up tasks and recorded decisions for {instrumentId}.</p>
         <Button variant="primary" size="l" block onClick={() => onShowExisting(existing.id)}>Open {existing.number}</Button>
       </aside>
     );
@@ -132,9 +131,7 @@ export function OpenDeviationPanel({ scene, assessment, instrumentId, onOpen, ex
 
   return (
     <aside className="bt-act" aria-label="Open a deviation">
-      <h2 className="bt-heading">Open a deviation</h2>
-      <p className="bt-body bt-quiet">Confirm to lock equipment and request these items on your connected site, even for sample data. Check destinations in Settings first.</p>
-      <PlanList scene={scene} plan={plan} instrumentId={locks} />
+      <span className="bt-label">{import.meta.env.DEV?'Local preview. Simulated destinations.':'Confirmation creates real work, even for sample data.'}</span>
       <Button variant="primary" size="l" block onClick={() => setConfirm(true)}>
         {people === 1 ? 'Review deviation for 1 owner' : `Review deviation for ${people} owners`}
       </Button>
@@ -149,7 +146,7 @@ export function OpenDeviationPanel({ scene, assessment, instrumentId, onOpen, ex
             </>
           )}
         >
-          <p className="bt-body">{assessment.summary.affected === 1 ? '1 affected run goes' : `${assessment.summary.affected} affected runs go`} to {people === 1 ? 'its owner' : `${people} people`}. {assessment.summary.cleared === 1 ? 'The cleared run is' : `The ${assessment.summary.cleared} cleared runs are`} kept in the report with {assessment.summary.cleared === 1 ? 'its reason' : 'their reasons'}.</p>
+          <p className="bt-body">{import.meta.env.DEV?'Local preview. Destinations are simulated.':'This creates real work on your connected site, even for sample data. Check destinations in Settings.'}</p>
           <PlanList scene={scene} plan={plan} instrumentId={locks} detail />
           {error ? <Notice tone="signal" title="The deviation was not opened">{error} Nothing was created; you can try again.</Notice> : null}
         </Dialog>
@@ -158,20 +155,12 @@ export function OpenDeviationPanel({ scene, assessment, instrumentId, onOpen, ex
   );
 }
 
-export function SavePanel({ passing, affected, examined, ready, reason, pending, onSave, error }: {
-  passing: boolean; affected: number; examined: number; ready: boolean; reason: string | null; pending: boolean; onSave: () => void; error: string | null;
+export function SavePanel({ passing, ready, reason, pending, onSave, error }: {
+  passing: boolean; ready: boolean; reason: string | null; pending: boolean; onSave: () => void; error: string | null;
 }) {
   return (
     <aside className="bt-act" aria-label="Save the result">
-      <h2 className="bt-heading">Save the result</h2>
-      <p className="bt-body bt-quiet">
-        {passing
-          ? 'Every value is inside its limit, so this is saved as passing evidence. It proves the points it measured from now on.'
-          : `Saving keeps the certificate with the instrument and stores this assessment of ${examined === 1 ? '1 run' : `${examined} runs`}. The server computes it again from the records. Nothing is sent to anyone until you open a deviation.`}
-      </p>
-      {!passing && ready ? (
-        <p className="bt-act__count"><span className={`bt-figure ${affected ? 'bt-signal-text' : ''}`}>{affected}</span><span className="bt-label">{affected === 1 ? 'run will be listed as affected' : 'runs will be listed as affected'}</span></p>
-      ) : null}
+      <span className="bt-label">{passing?'Applies only to the points measured.':'QA decides on release. Saving sends nothing.'}</span>
       {error ? <Notice tone="signal" title="The result was not saved">{error} What you typed is still here.</Notice> : null}
       <Button variant="primary" size="l" block disabled={!ready} onClick={onSave} pending={pending} pendingLabel="Saving and assessing">
         {passing ? 'Save as passing evidence' : 'Save result'}

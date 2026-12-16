@@ -1,7 +1,7 @@
 // The certificate as the manager reads it: one line per calibrated parameter, one field per point, as found (and
 // as left after adjustment). Every keystroke goes to the engine; a value outside the instrument limit turns signal
 // at once, before anything else moves.
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type { InstrumentParameter, PointResult } from '@domain/impact';
 import type { CheckDefinition } from '@domain/types';
 import { Field, Segmented, Select } from '../../kit/components/controls';
@@ -24,6 +24,10 @@ interface Props {
 
 export function CertificateFields({ draft, params, checks, errors, side, onSide, onChange, tzLabel, locked, fixedVisit }: Props) {
   const [detail,setDetail]=useState(draft.kind==='check'||!draft.certificateRef);
+  useEffect(()=>{
+    const first=params[0]?.key+'.';
+    if(Object.keys(errors).some(k=>!k.startsWith(first)))setDetail(true);
+  },[errors,params]);
   const check = checks.find((c) => c.code === draft.checkCode);
   const set = (key: string, pt: number | null, v: string) => {
     const cur = draft.values[key]?.[pointKey(pt)] ?? { found: '', left: '' };
@@ -107,7 +111,6 @@ export function CertificateFields({ draft, params, checks, errors, side, onSide,
                       className={over ? 'is-over' : ''}
                       aria-label={`${p.label} ${side === 'found' ? 'as found' : 'as left'} at ${pointLabel(p, pt)}`}
                     />
-                    <div className="af-gauge" aria-hidden="true">{typeof v==='number' && Number.isFinite(v) && <i className={over?'is-over':''} style={{left:`${Math.max(1,Math.min(99,50+v/p.acceptanceLimit*25))}%`}}/>}</div>
                     </div>
                   );
                 })}
@@ -116,7 +119,7 @@ export function CertificateFields({ draft, params, checks, errors, side, onSide,
           );
         })}
       </div>
-      <button type="button" className="af-expand bt-label" onClick={()=>setDetail(v=>!v)} aria-expanded={detail}>{detail?'Show main reading only':`Measurement time, certificate${rows.length>1?' and '+(rows.length-1)+' more parameters':''}`}</button>
+      <button type="button" className="af-expand bt-label" onClick={()=>setDetail(v=>!v)} aria-expanded={detail}>{detail?'Fewer fields':'More fields'}</button>
       {markOnly ? (
         <div className="bt-cert__mark">
           <span className="bt-label">This check has no numbers. Record whether it passed.</span>
@@ -139,9 +142,10 @@ function coverText(c: CheckDefinition, params: InstrumentParameter[]) {
 /** The recorded values, read only, in the same arrangement as the fields. */
 export function CertificateRecord({ params, results }: { params: InstrumentParameter[]; results: PointResult[] }) {
   const rows = params.map((p) => ({ p, rs: results.filter((r) => r.parameterKey === p.key) })).filter((r) => r.rs.length);
+  const [all,showAll]=useState(false);
   return (
     <div className="bt-cert__rows bt-cert__rows--record">
-      {rows.map(({ p, rs }) => {
+      {rows.filter(({p,rs},i)=>i===0 || all || rs.some(r=>Math.abs(r.asFoundError??0)>p.acceptanceLimit)).map(({ p, rs }) => {
         const d = decimalsFor(p);
         return (
           <div className="bt-cert__row" key={p.key}>
@@ -166,6 +170,7 @@ export function CertificateRecord({ params, results }: { params: InstrumentParam
           </div>
         );
       })}
+      {rows.length>1 && <button className="af-expand" aria-expanded={all} onClick={()=>showAll(!all)}>{all?'Fewer fields':'All readings'}</button>}
     </div>
   );
 }

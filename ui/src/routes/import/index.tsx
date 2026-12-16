@@ -32,13 +32,13 @@ function CsvField({ kind, value, change, disabled }: { kind:FileKind; value:stri
       <label className="bt-strong" htmlFor={kind}>{labels[kind]} CSV</label>
       <a className="bt-link bt-label" download={'asfound-' + kind + '.csv'} href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+templates[kind])}>Download template</a>
     </div>
-    <p className="bt-label" id={kind + '-hint'}>{help[kind]}</p>
+    <details><summary style={{cursor:'pointer'}} className="bt-label">CSV format</summary><p className="bt-label" id={kind + '-hint'}>{help[kind]}</p></details>
     <div className={'af-log-editor' + (drag?' af-drag':'')} onDragOver={e=>{e.preventDefault();if(!disabled)setDrag(true);}}
       onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);if(!disabled&&e.dataTransfer.files[0])void read(e.dataTransfer.files[0]);}}>
       <div aria-hidden className="af-lines" ref={gutter}>{Array.from({length:value ? Math.min(value.split(/\r?\n/).length,1002) : 2},(_,i)=><span key={i}>{i+1}</span>)}</div>
       <textarea id={kind} wrap="off" aria-describedby={kind + '-hint'} value={value} spellCheck={false} disabled={disabled} rows={4}
         onScroll={e=>{if(gutter.current)gutter.current.scrollTop=e.currentTarget.scrollTop;}}
-        placeholder={templates[kind].split('\n')[0]+'\nPaste records or drop a CSV here'} onChange={e=>{change(e.target.value);setFileName('');setProblem('');}}/>
+        placeholder="Paste rows or drop a UTF-8 CSV with headers" onChange={e=>{change(e.target.value);setFileName('');setProblem('');}}/>
     </div>
     <div className="af-import__actions">
       <Button icon="upload" disabled={disabled} onClick={()=>picker.current?.click()}>{value ? 'Replace file' : 'Choose CSV file'}</Button>
@@ -125,9 +125,8 @@ export default function Import() {
   return <section className="af-import">
     <header>
       <h1 className="bt-title">Import lab records</h1>
-      <p className="bt-quiet">Add instruments and their parameters first. Then bring in the run history and passing results that define the review window.</p>
     </header>
-    <div className="af-import__grid">
+    <div className={review||error?"af-import__grid":"af-import__grid af-import__grid--edit"}>
       <section className="af-import__sheet" ref={sheet}>
         <div className="af-sheets" role="group" aria-label="Record type">{types.map((tab,n)=>
           <button key={tab.value} type="button" onClick={()=>choose(tab.value)} aria-pressed={kind===tab.value} disabled={busy}><Icon name={['bench','calendar','page'][n]} size={17}/>{tab.label}</button>
@@ -159,13 +158,10 @@ export default function Import() {
       <aside className="af-import__sheet" ref={resultBox} aria-live="polite">
         {error && <Notice tone="caution" title="Import needs attention">{error}</Notice>}
         {!review && <>
-          <h2 className="bt-heading">Import preview</h2>
-          <div className="af-file-status">{files.map(k=><div key={k}><Icon name="page" size={18}/>{labels[k]}<span>{data[k].trim() ? 'Added' : 'Awaiting CSV'}</span></div>)}</div>
-          <p>{ready?'Check the rows to preview what will be added.':'Use a UTF-8 file with column headers. Paste rows directly or fill in the example to try the format.'}</p>
           <div className="af-source"><span>Destination</span><strong>{(info?.lab as {name?:string})?.name || 'Site lab'}</strong>
             <span>Time zone</span><strong>{zone || 'Lab local time'}</strong></div>
           {kind==='runs' && <p className="bt-quiet">Use semicolons between samples. Give tolerances in the parameter’s error unit. Use a new method code if the limits change.</p>}
-          <p className="bt-label">A preview never writes records. Imports add new rows and leave existing records unchanged.</p>
+          <p className="bt-label">Checking rows saves nothing. Imports only add new records.</p>
         </>}
         {review && (review.errorCount ? <>
           <h2 className="bt-heading">{review.errorCount} {review.errorCount===1?'correction':'corrections'} needed</h2>

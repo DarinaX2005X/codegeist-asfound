@@ -198,10 +198,6 @@ export default function DeviationScreen({ params }: ScreenProps) {
       <header className="bt-dv-head">
         <div>
           <h1 className="bt-title"><Link className="af-case-back" to={`/deviations?lab=${labId}`}>Deviations</Link> <span>{d.number}</span></h1>
-          <p className="bt-label">
-            Opened {shortWhen(d.openedAt, tz)}{opener ? ` by ${opener}` : ''}
-            {closed && d.closedAt ? `. Closed ${shortWhen(d.closedAt, tz)}${closer ? ` by ${closer}` : ''}` : ''}
-          </p>
         </div>
         <div className="bt-dv-action" aria-live="polite">
           {closed ? <StateWord kind="cleared">Closed for editing</StateWord> : <>
@@ -209,8 +205,8 @@ export default function DeviationScreen({ params }: ScreenProps) {
               {left ? `${left} of ${affected.length} ${affected.length === 1 ? 'run needs' : 'runs need'} a decision`
                 : canClose ? 'Ready to close' : 'Creating linked work'}
             </span>
-            <Button variant={canClose ? 'primary' : 'secondary'} disabled={!canClose} icon="check"
-              onClick={() => { setCloseError(null); setClosing('confirm'); }}>Close deviation</Button>
+            {!left && <Button variant={canClose ? 'primary' : 'secondary'} disabled={!canClose} icon="check"
+              onClick={() => { setCloseError(null); setClosing('confirm'); }}>Close deviation</Button>}
           </>}
         </div>
       </header>
@@ -224,7 +220,13 @@ export default function DeviationScreen({ params }: ScreenProps) {
             : status === 'in_service' ? <StateWord kind="in-tolerance">In service</StateWord>
             : status && <span className="bt-label">{status.replaceAll('_',' ')}</span>}
         </div>
-        <div className="bt-dv-points">
+        <details className="af-context">
+          <summary>Calibration details</summary>
+          <p className="bt-label">
+            Opened {shortWhen(d.openedAt, tz)}{opener ? ` by ${opener}` : ''}
+            {closed && d.closedAt ? `. Closed ${shortWhen(d.closedAt, tz)}${closer ? ` by ${closer}` : ''}` : ''}
+          </p>
+          <div className="bt-dv-points">
           {d.view?.failures?.flatMap(f => f.failingPoints.map((point,i) => (
             <div className="bt-dv-point" key={f.parameterKey+i}>
               <div>
@@ -241,14 +243,14 @@ export default function DeviationScreen({ params }: ScreenProps) {
               </div>
             </div>
           )))}
-        </div>
+        </div></details>
         <Button variant="secondary" icon="method" onClick={() => navigate(`/impact/${encodeURIComponent(d.triggerEventId)}?lab=${labId}`)}>View evidence</Button>
       </div>
 
       <div className="bt-dv-grid">
         <aside className="bt-dv-queue" id="decision-owners">
           <div className="bt-dv-queue-head">
-            <h2 className="bt-heading">Run owners</h2>
+            <h2 className="bt-heading">Owners</h2>
             <span className="bt-label">{artifacts.some(a => a.kind === 'owner_issue') ? 'Jira issue' : ''}</span>
           </div>
           {groups.map(g => {
@@ -260,10 +262,10 @@ export default function DeviationScreen({ params }: ScreenProps) {
                 <button className="bt-dv-owner-button" type="button" onClick={() => focusGroup(ownerKey(g))}
                   aria-pressed={!searching && group === g}>
                   <strong>{name}</strong>
-                  <span className="bt-label">{projectName(d,g.projectKey) ?? g.projectKey}</span>
+                  <span title={projectName(d,g.projectKey) ?? g.projectKey} className="bt-label">{g.projectKey}</span>
                   <span className="bt-dv-progress">
                     <DecisionTicks runs={g.lines.map(l => l.run)} />
-                    <span className="bt-label">{count} of {g.lines.length} decided</span>
+                    <span className="bt-label">{count} / {g.lines.length}</span>
                   </span>
                 </button>
                 {issue?.status === 'created' && issue.url ? <ExternalKey url={issue.url} label={`Open Jira issue ${issue.externalKey} for ${name}`}>{issue.externalKey ?? 'Jira issue'}</ExternalKey>
@@ -293,7 +295,7 @@ export default function DeviationScreen({ params }: ScreenProps) {
                 : 'No decision needed'}</p>
             </div>
             <input className="af-review-search" value={query} type="search" aria-label="Find a run, method, sample or owner across all runs"
-              placeholder="Find a run, sample or owner" onChange={e => search(e.target.value)}/>
+              placeholder="Find a run or sample" onChange={e => search(e.target.value)}/>
           </div>
           {selected.length === 0 && <div className="bt-dv-no-match">
             {searching ? <><p>No run matches your search.</p><Button onClick={() => search('')}>Clear search</Button></> : 'No runs in this window.'}

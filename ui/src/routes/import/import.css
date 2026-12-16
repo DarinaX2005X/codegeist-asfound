@@ -49,3 +49,7 @@
  .af-filemeta {order:3;width:100%}
 }
 
+.af-import__grid--edit{grid-template-columns:minmax(0,1fr);max-width:880px;gap:8px}
+.af-import__grid--edit aside{background:none;border:0;padding:10px 0;gap:6px}
+.af-import__grid--edit .af-source{display:flex;flex-wrap:wrap;gap:6px 14px;border:0;padding:0}
+.af-import__grid--edit .af-source strong{margin-right:16px}

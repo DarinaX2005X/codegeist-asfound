@@ -64,10 +64,10 @@ export function Finder({ assets, date, today, now, byAsset, change, choose }: Pr
                 <strong>
                   {n} of {rows.length}
                 </strong>{' '}
-                available for {hoursNeeded} h
+                available
               </>
             ) : (
-              'No openings left. Try another day or a shorter booking.'
+              'Try a shorter slot or another day.'
             )}
           </p>
         </div>
@@ -107,11 +107,11 @@ export function Finder({ assets, date, today, now, byAsset, change, choose }: Pr
                 {reason && !past && <div className="af-reason">{reason}</div>}
                 <div className="af-labels">
                   {list.map((r) => (
-                    <button key={r.id} type="button" onClick={() => choose({ asset, date, run: r })}>
+                    <button title={r.owner} key={r.id} type="button" onClick={() => choose({ asset, date, run: r })}>
                       <b>
                         {time(date, r.localStart)}–{time(date, r.localEnd)}
                       </b>{' '}
-                      {r.projectKey} <span>{r.owner}</span>
+                      {r.projectKey} <span className="bt-visually-hidden">{r.owner}</span>
                       {r.displacedByDeviationId && <em> Displaced</em>}
                     </button>
                   ))}

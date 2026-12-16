@@ -13,3 +13,6 @@
 .af-record .af-pickpoint{color:#103035;width:400px;max-width:100%;min-width:0;--bt-text:#103035;--bt-text-2:#445c59;--bt-paper:white;--bt-rule:#d2ddda}
 .af-record .af-pickpoint .bt-field>label, .af-record .af-pickpoint .bt-field>span:first-child{color:white}
 @media(max-width:700px){.af-record .af-instrument-trace{padding:12px}.af-record .bt-title{font-size:25px}}
+.af-record .af-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-start;margin-top:0}
+.af-record .af-entry>div{flex:1 1 290px}
+.af-record .af-entry .bt-btn{padding-inline:14px}

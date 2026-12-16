@@ -59,38 +59,38 @@ function RecordView({data,to}:{data:InstrumentDetail;to:string}){
    else setMessage(r.error.message);
  };
  return <section className="af-record">
-    <nav className="bt-crumbs bt-label"><Link to="/board">Instruments</Link> / {i.id}</nav>
     <header className="af-entry"><div>
-      <p className="bt-tag">{i.id} · {i.health.replaceAll('_',' ')}</p>
-      <h1 className="bt-title">{i.model || i.name}</h1>
-      <p className="bt-body bt-quiet">{[i.location,i.serial,`Calibration due ${i.calibrationDue}`,i.maintenance?.due?'Service due '+i.maintenance.due:''].filter(Boolean).join(' · ')}</p>
+      <h1 className="bt-title">{i.id}</h1>
+      <p>{i.model || i.name}, {i.health.replaceAll('_',' ')}</p>
+      <details><summary style={{cursor:'pointer'}}>Calibration due {i.calibrationDue}</summary>
+      <p className="bt-label">{[i.location,i.serial,i.maintenance?.due?'Service due '+i.maintenance.due:''].filter(Boolean).join(', ')}</p></details>
     </div>
     {i.parameters.length>0&&<Button variant="primary" onClick={()=>navigate(to)}>Record calibration result</Button>}
     {!!i.checks.length&&<Button onClick={()=>navigate(to+'&kind=check')}>Record a check</Button>}
     <Button icon="calendar" onClick={()=>navigate('/calendar?instrument='+encodeURIComponent(i.id))}>Bookings</Button></header>
     {i.lockReason&&<Notice title="Bookings unavailable" tone="caution">{i.lockReason}</Notice>}
-    {data.deviations.map(d=><div className="af-entry" key={d.id}><div><p className="bt-strong">{d.number} · {d.status}</p>{d.decided} of {d.affected} affected runs decided</div><Button onClick={()=>navigate('/deviation/'+encodeURIComponent(d.id))}>Review {d.number}</Button></div>)}
+    {data.deviations.map(d=><div className="af-entry" key={d.id}><div><p className="bt-strong">{d.number} {d.status}</p>{d.decided} of {d.affected} affected runs decided</div><Button onClick={()=>navigate('/deviation/'+encodeURIComponent(d.id))}>Review {d.number}</Button></div>)}
     {tv&&<section className="af-scope bt-on-field af-instrument-trace">
-      <div className="af-meter"><div><h2 className="bt-heading">Evidence over the last 30 days</h2><p className="bt-label">Lab time · {tz}</p></div>
+      <div className="af-meter"><div><h2 className="bt-heading">Last 30 days</h2><p className="bt-label">{tz}</p></div>
       <div className="af-pickpoint"><Select label="Measurement point" options={choices} value={JSON.stringify([view.key,view.point])} onChange={pick}/></div></div>
-      <EvidenceTrace parameter={tv.parameter} evidence={tv.evidence} items={tv.items} range={[fromMs(Date.parse(now+'Z')-30*86400e3),fromMs(Date.parse(now+'Z')+86400e3)]} now={now} height={240} label={i.name+' evidence'}/>
+      <EvidenceTrace parameter={tv.parameter} evidence={tv.evidence} items={tv.items} range={[fromMs(Date.parse(now+'Z')-30*86400e3),fromMs(Date.parse(now+'Z')+86400e3)]} now={now} quietNotes height={240} label={i.name+' evidence'}/>
     </section>}
     <section className="bt-stage">
       <div className="af-meter"><h2 className="bt-heading">Calibration and checks</h2>
         <Button icon="page" onClick={()=>setConfirm(true)}>Publish audit record</Button></div>
       {message&&<Notice title={message}>{url&&!import.meta.env.DEV&&<Button onClick={async()=>{const {router}=await import('@forge/bridge'); await router.open(url)}}>Open Confluence</Button>}</Notice>}
       {!evidence.length&&<p>Record a calibration to start the history.</p>}
-      {evidence.slice(0,more?undefined:12).map(e=>{
+      {evidence.slice(0,more?undefined:4).map(e=>{
         const pending=e.id===i.pendingVisit?.evidenceId;
         return <div className="af-reading" key={e.id}>
-          <time className="bt-label">{dayTime(toLocal(e.measuredAt,tz))} · {toLocal(e.measuredAt,tz).slice(0,4)}</time>
+          <time className="bt-label">{dayTime(toLocal(e.measuredAt,tz))} {toLocal(e.measuredAt,tz).slice(0,4)}</time>
           <div><p className="bt-strong">{evidenceTitle(e,i.checks)}</p>
-          <p className="bt-label">{e.certificateRef||e.id} {e.usedReferenceIds?.length?' · Reference '+e.usedReferenceIds.join(', '):''}</p></div>
+          <p className="bt-label">{e.certificateRef||e.id} {e.usedReferenceIds?.length?', reference '+e.usedReferenceIds.join(', '):''}</p></div>
           <span className={e.outcome==='fail'?'bt-signal-text':''}>{pending?'Certificate ready':e.outcome==='fail'?'Failed':'Passed'}</span>
           {pending?<Button onClick={()=>navigate(to)}>Review readings</Button>:<Button variant="quiet" onClick={()=>navigate('/impact/'+encodeURIComponent(e.id))}>{e.outcome==='fail'?'See impact':'See result'}</Button>}
         </div>
       })}
-      {evidence.length>12&&<Button variant="quiet" onClick={()=>expand(!more)}>{more?'Show fewer':`Show all ${evidence.length} records`}</Button>}
+      {evidence.length>4&&<Button variant="quiet" onClick={()=>expand(!more)}>{more?'Show fewer':`Show all ${evidence.length} records`}</Button>}
     </section>
     {confirm&&<Dialog title={'Publish '+i.id+' to Confluence?'} onClose={()=>{if(!busy)setConfirm(false)}} footer={<><Button disabled={busy} onClick={()=>setConfirm(false)}>Cancel</Button><Button pending={busy} pendingLabel="Publishing" variant="primary" onClick={audit}>Publish record</Button></>}>
       Publish instrument history, run owners, sample identifiers and decisions to the configured space. People with access to that space can read the record. This refreshes the existing audit page when records change. {labId==='sample'?'Publishing sample data writes a real page on a connected site.':''}

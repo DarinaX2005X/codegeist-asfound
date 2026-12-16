@@ -183,7 +183,8 @@ export function RunDecision({
     return <div className="bt-dv-decision"><StateWord kind="affected">No decision recorded</StateWord></div>;
   }
 
-  const chosen = mode === 'choose' || mode === 'view' ? null : mode;
+  if(mode==='view')return <Button className="af-decide" aria-label={`Decide ${run.bookingId}`} onClick={()=>setMode('choose')}>Decide</Button>;
+  const chosen = mode === 'choose' ? null : mode;
   return (
     <div className="bt-dv-decision">
       <div className="bt-dv-choices" role="group" aria-label={`Decision for ${run.bookingId}`}>
@@ -204,7 +205,7 @@ export function RunDecision({
                 rows={3} maxLength={2000} autoFocus disabled={!!pending}
                 aria-invalid={!!fieldError} aria-describedby={inputId+'-hint'} />
               <p id={inputId+'-hint'} className={`bt-label ${fieldError ? 'bt-signal-text' : ''}`} role={fieldError ? 'alert' : undefined}>
-                {fieldError ?? 'Include at least 10 characters for the review record.'}
+                {fieldError ?? 'At least 10 characters.'}
               </p>
             </>
           ) : (
@@ -219,8 +220,8 @@ export function RunDecision({
             <Button variant="quiet" disabled={!!pending} onClick={() => { setMode('view'); setFieldError(null); setError(null); }}>Cancel</Button>
           </span>
         </form>
-      ) : decided && mode === 'choose' ? (
-        <span className="bt-dv-actions"><Button variant="quiet" onClick={() => setMode('view')}>Keep {dispositionShort[decided]}</Button></span>
+      ) : mode === 'choose' ? (
+        <span className="bt-dv-actions"><Button variant="quiet" onClick={() => setMode('view')}>{decided?'Keep '+dispositionShort[decided]:'Cancel'}</Button></span>
       ) : null}
       {error && <p className="bt-label bt-signal-text" role="alert">{error.message}</p>}
     </div>
@@ -252,7 +253,7 @@ export function RunItem({
         </div>
         {!compact && <p className="bt-body">{full || 'No reason recorded.'}</p>}
         {detail && <details className="bt-dv-detail">
-          <summary><Icon name="chevron" size={16} />Method and {detail.samples.length === 1 ? '1 sample' : `${detail.samples.length} samples`}</summary>
+          <summary><Icon name="chevron" size={16} />{detail.samples.length === 1 ? '1 sample' : `${detail.samples.length} samples`}</summary>
           <p className="bt-label">{methodName(d, detail.methodId)}</p>
           {detail.samples.length > 0 && <ul aria-label="Samples">{detail.samples.map((s, i) => <li key={i}>{s}</li>)}</ul>}
         </details>}

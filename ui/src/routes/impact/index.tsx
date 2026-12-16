@@ -22,6 +22,7 @@ import { certificateFromNote, type ImpactInputs, type ImpactView, type Instrumen
 import { evidenceTitle, pickTraced, traceView, type Scene } from '../../features/evidence/view';
 import { fieldErrorsFromServer, pointKey, validate, type Draft, type Side } from '../../features/evidence/draft';
 import { CertificateFields, CertificateRecord } from '../../features/evidence/CertificateFields';
+import { RunScale } from '../../features/evidence/RunScale';
 import { RunLedger } from '../../features/evidence/RunLedger';
 import { WindowsNote } from '../../features/evidence/WindowsNote';
 import { OpenDeviationPanel, SavePanel } from '../../features/evidence/ActionPanel';
@@ -72,7 +73,7 @@ function DraftImpact({ instrumentId, kind }: { instrumentId: string; kind: 'cali
       if(cur)return cur;
       const initial=initialDraft(d.data,kind);
       const selected=query.get('oven');
-      if(labId==='sample' && instrumentId==='HPLC-3' && selected && ['1.2','1.4','2.2'].includes(selected) && initial.values.column_oven_temp?.['40']) initial.values.column_oven_temp['40'].found='+'+selected;
+      if(visit && kind==='calibration' && labId==='sample' && instrumentId==='HPLC-3' && selected && /^1[.][1-9]$|^2[.][0-5]$/.test(selected) && initial.values.column_oven_temp?.['40']) initial.values.column_oven_temp['40'].found='+'+selected;
       return initial;
     });
   }, [labId, instrumentId, kind]);
@@ -184,7 +185,7 @@ function DraftImpact({ instrumentId, kind }: { instrumentId: string; kind: 'cali
           fixedVisit={draft.kind==='calibration' && !!visitId}
           locked={saving || !!passed}
         />
-        <details className="af-refs"><summary className="bt-label">Reference instruments used {refs && ' · '+refs}</summary>
+        <details className="af-refs"><summary className="bt-label">References {refs && ' '+refs}</summary>
         <label className="bt-label">IDs, separated by commas <input disabled={saving||!!passed} value={refs} placeholder="W-010, BAL-1" onChange={e=>setRefs(e.target.value)}/></label></details></>
       )}
       banner={passed ? (
@@ -195,10 +196,8 @@ function DraftImpact({ instrumentId, kind }: { instrumentId: string; kind: 'cali
       panel={passed ? null : (
         <SavePanel
           passing={live.passing}
-          affected={linked?.totals.affected ?? live.assessment?.summary.affected ?? 0}
-          examined={linked?.totals.examined ?? live.assessment?.runs.length ?? 0}
-          ready={!notReady && typed===draft}
-          reason={notReady}
+          ready={!notReady && typed===draft && (live.passing || !!live.assessment)}
+          reason={notReady ?? (!live.passing && !live.assessment ? 'Check the certificate. Impact could not be calculated.' : null)}
           pending={saving}
           onSave={save}
           error={saveError}
@@ -385,44 +384,40 @@ function ImpactLayout({ scene, trigger, assessment, passing, title, facts, field
   const count=chainInfo?.examined ?? examined;
   const inspect=focusRun?tv.items.find(item=>item.run.id===focusRun):null;
   const [proof,showProof]=useState(false);
-  const jump=()=>document.querySelector('.bt-impact__cols')?.scrollIntoView({block:'start'});
-
+  const [ledger,showLedger]=useState(false);
+  const scaled=!!assessment && count>0 && !chain && tv.items.filter(t=>t.verdict!=='outside').length===count;
   return (
     <div className="bt-impact bt-impact-route">
-      <nav className="bt-crumbs bt-label" aria-label="Breadcrumb">
-        <Link to="/board" className="bt-crumbs__a">Instruments</Link>
-        <Icon name="chevron" size={14} style={{ transform: 'rotate(-90deg)' }} />
-        <Link to={`/instrument/${encodeURIComponent(scene.instrument.id)}`} className="bt-crumbs__a">{scene.instrument.id}</Link>
-        <Icon name="chevron" size={14} style={{ transform: 'rotate(-90deg)' }} />
-        <span>{draft ? 'New result' : 'Result and impact'}</span>
-      </nav>
-
       {banner ? <div className="bt-impact__banner">{banner}</div> : null}
-
       <header className="af-finding">
-        <div><h1 className="bt-title">{title}</h1>
-          <div className="af-spec"><strong>{scene.instrument.id}</strong>{facts.map(f=><span key={f.k}>{f.v}</span>)}</div>
-        </div>
-        <div className="af-tally" aria-live="polite">
-          <strong key={figure} className={figure?'bt-signal-text':''}>{figure}</strong>
-          <div><b>{figure===1?'run needs review':'runs need review'}</b>
-          <div className="bt-label">{assessment?`${count} examined, ${count-figure} cleared`:passing?'Within the recorded limit':'Awaiting readings'}</div></div>
-        </div>
-        {panel && <Button variant="primary" size="l" onClick={jump}>{draft?'Review & save':'Review next steps'}</Button>}
+        <h1 className="bt-title"><Link to={`/instrument/${encodeURIComponent(scene.instrument.id)}`}>{scene.instrument.id}</Link> {trigger?.kind==='check'?'check':!trigger?'result':'calibration'}{draft?'':' result'}</h1>
+        <details><summary>Certificate details</summary><p>{title}</p>
+          {facts.map(f=><span key={f.k}>{f.k} {f.v}</span>)}
+        </details>
       </header>
       <section className="bt-impact__stage af-console" aria-label={`Evidence trace of ${scene.instrument.id}`}>
         <div className="bt-impact__fields">
-          <div className="af-formtitle"><Icon name="page" size={18}/><h2 className="bt-heading">{draft?'Certificate readings':'Recorded values'}</h2></div>
           {fields}
         </div>
         {chain ? <div className="af-related bt-on-field">
-          <div className="af-scopehead"><h2 className="bt-heading">Reference chain</h2><span>{chainInfo?.levels.length} levels</span></div>
+          <div className="af-reading-total" aria-live="polite"><b key={figure}>{figure}</b><span>of {count} {count===1?'run':'runs'}<br/>{figure===1?'needs':'need'} review</span></div>
           {chain0?.levels.map((level,i)=><div key={i} className="af-branch" style={{marginLeft:Math.min(3,level.depth)*16}}>
-            <span>{level.instrumentId}</span><span>{level.status.replaceAll('_',' ')}</span>
-            <b>{level.assessment? `${level.assessment.summary.affected} / ${level.assessment.runs.length}`:'No window'}</b>
+            <span>{level.instrumentId}</span><span>{level.status==='root'?'Failed reference':level.status.replaceAll('_',' ')}</span>
+            <b style={{color:level.assessment?.summary.affected?"var(--hot)":undefined}}>{level.assessment?.runs.length? `${level.assessment.summary.affected} / ${level.assessment.runs.length}`:'No runs'}</b>
           </div>)}
-          <p className="bt-label">Affected runs / examined runs. Follow each check below.</p>
-        </div> : <div className="af-scope bt-on-field">
+        </div> : scaled ? <RunScale items={tv.items} unit={p.unit} floor={p.acceptanceLimit*2.5}/> :
+          <div className="af-related bt-on-field"><h2 className="bt-title">{passing ? 'Within limits' : assessment ? figure+' runs need review' : 'Enter a reading'}</h2>
+          <p>{title}</p></div>}
+      </section>
+      <div className="af-foot">
+        <div className="af-rail-actions">
+          {assessment && <button aria-expanded={ledger} onClick={()=>{showLedger(!ledger);showProof(false)}}><Icon name="chevron" size={14}/>Run ledger ({count})</button>}
+          <button aria-expanded={proof} onClick={()=>{showProof(!proof);showLedger(false)}}><Icon name="chevron" size={14}/>{chain?'Reference chain':'Evidence'}</button>
+        </div>
+        {panel}
+      </div>
+      {proof && (chain || <>
+        <div className="af-scope bt-on-field">
         <div className="af-scopehead">
           <h2 className="bt-heading">{tv.failing?'Review window':'Evidence trace'}</h2>
           <div className="bt-legend" aria-label="Legend">
@@ -456,36 +451,18 @@ function ImpactLayout({ scene, trigger, assessment, passing, title, facts, field
           label={`${scene.instrument.id} evidence trace for ${tv.parameter.label}. ${tv.failing ? `${affected} of ${examined} runs in the window are affected.` : 'No window is open.'}`}
         />
         <div className="af-scopefoot" aria-live="polite">{inspect?<><strong>{inspect.run.id}</strong> {inspect.reason}</>:tv.failing?'Each bar shows a run’s method tolerance. An orange dot falls outside it.':'A passing check only covers the points it measured.'}</div>
-        </div>}
-      </section>
-      <div className="af-rail-actions">
-        {assessment && trigger && !chain && <button aria-expanded={proof} onClick={()=>showProof(!proof)}><Icon name="chevron" size={14}/>{proof?'Hide evidence':'Why this window?'}</button>}
-        <button onClick={jump}>Run ledger ({count})</button>
-        <span className="bt-label">{draft?'Preview only. ':''}QA reviews the results before release.</span>
-      </div>
-      {assessment && trigger && !chain && proof ? <WindowsNote scene={scene} assessment={assessment} trigger={trigger} /> : null}
-      {chain}
-
-      <div className="bt-impact__cols">
+        </div>
+        {assessment && trigger && <WindowsNote scene={scene} assessment={assessment} trigger={trigger} />}
+      </>)}
+      {ledger && assessment && trigger &&
         <div className="bt-impact__runs">
           {chain0 ? <div className="af-chain-runs"><h2 className="bt-heading">Run review by instrument</h2>
-            {chain0.levels.filter(l=>l.assessment?.runs.length).map(l=><details key={l.instrumentId} open={!!l.assessment?.summary.affected}><summary className="bt-strong">{l.instrumentId} · {l.assessment?.summary.affected} affected of {l.assessment?.runs.length}</summary><p className="bt-body">{l.note}</p>
+            {chain0.levels.filter(l=>l.assessment?.runs.length).map(l=><details key={l.instrumentId}><summary className="bt-strong">{l.instrumentId} · {l.assessment?.summary.affected} affected of {l.assessment?.runs.length}</summary><p className="bt-body">{l.note}</p>
             {l.assessment?.runs.map(r=><div className="af-linked" key={r.bookingId}><span className="bt-strong">{r.bookingId}</span><span>{scene.people.find(p=>p.id===r.ownerId)?.name ?? r.ownerId} · {r.projectKey}</span><span>{r.methodId} · {r.samples.join(', ')}</span><span className={r.verdict==='affected'?'bt-signal-text':''}>{r.verdict}</span></div>)}</details>)}
-          </div> : assessment && trigger ? (
+          </div> : (
             <RunLedger scene={scene} assessment={assessment} trigger={trigger} paramKey={traced.key} focusRun={focusRun} onFocusRun={setFocusRun} />
-          ) : (
-            <div className="bt-impact__waiting">
-              <p className="bt-heading">{passing ? 'No run is in question' : 'Runs appear here as you type'}</p>
-              <p className="bt-body bt-quiet">
-                {passing
-                  ? `The tested points are within the recorded limits for ${scene.instrument.id}. Review the certificate before relying on it.`
-                  : 'A value outside the limit opens a window back to the last evidence that proved its point. Every run in it is checked against its own method’s tolerance.'}
-              </p>
-            </div>
           )}
-        </div>
-        {panel}
-      </div>
+        </div>}
     </div>
   );
 }

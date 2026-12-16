@@ -146,3 +146,27 @@
 .bt-dv-rows .bt-dv-run__ids {font-size:14px}
 .bt-dv-rows .bt-dv-run__ids span {overflow-wrap:anywhere;min-width:0}
 
+
+.af-context summary{cursor:pointer;font-weight:600}
+.af-context[open] summary{margin-bottom:10px}
+.af-context .bt-dv-points{padding-top:8px}
+.bt-dv-head .bt-title{margin:0}
+.bt-dv-evidence{padding:12px 20px}
+.bt-dv-instrument{display:flex;align-items:center;gap:16px}
+.bt-dv-action .bt-strong{font-size:21px;letter-spacing:-.03em}
+.bt-dv-owner-button{grid-template-columns:1fr auto;padding:16px;align-items:center;gap:6px}
+.bt-dv-owner-button .bt-dv-progress{grid-column:1/-1}
+.bt-dv-run:not([hidden]){align-items:center;padding-block:14px}
+.bt-dv-run__decide>.af-decide{justify-self:end;min-width:104px}
+.bt-dv-run:has(.bt-dv-choices){align-items:start;background:var(--bt-bench)}
+@media(prefers-reduced-motion:no-preference){
+ .bt-dv-choices,.bt-dv-decided{animation:dv-in 180ms ease-out}
+ @keyframes dv-in{from{opacity:0;transform:translateY(4px)}}
+}
+@media(max-width:850px){
+ .bt-dv-evidence{grid-template-columns:1fr auto;gap:10px}
+ .bt-dv-instrument{border:0;padding:0}
+ .af-context{grid-row:2;grid-column:1/-1}
+ .af-context .bt-dv-point{flex-wrap:wrap}
+ .bt-dv-run__decide>.af-decide{width:100%}
+}

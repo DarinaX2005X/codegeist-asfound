@@ -76,3 +76,16 @@
   .bt-board__filters :is(select,input){width:100%}
 }
 
+
+.af-sample-records summary{cursor:pointer;font-weight:500;width:fit-content}
+.af-sample-records[open] summary{margin-bottom:12px}
+.af-cert-bottom{border:none;padding-top:0}
+.af-register--compact :is(.af-register-good,.af-register-chart,.af-register-labels span:nth-child(3),.af-register-labels span:nth-child(4),.af-register-place span){display:none}
+.af-register--compact .af-register-row,.af-register--compact .af-register-labels{grid-template-columns:1.4fr 1fr 1fr 120px;padding-block:16px}
+.af-register--compact .af-register-link{font:600 19px var(--bt-font);letter-spacing:-.02em}
+@container af-board (max-width:740px){
+ .af-register--compact .af-register-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'id state' 'place action'}
+ .af-register--compact .af-register-labels{display:none}
+}
+
+@media(min-width:1041px){.af-register-tools .af-board-import{display:none}}

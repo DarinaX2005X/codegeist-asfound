@@ -9,11 +9,6 @@ body { background: var(--bt-bench); }
   .bt-shell__main { padding: 16px 16px 32px; }
 }
 
-.af-start .bt-start__object { margin:0 16px; min-width:0; justify-content:center; flex-direction:column; }
-.af-start .bt-start__object .bt-trace {width:100%}
-.af-start .bt-start__text {padding-right:0}
-.af-entry { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:24px 0; border-bottom:1px solid var(--bt-rule); }
-.af-entry>div:first-child{flex:1 1 300px; display:grid; gap:4px}
 @media(max-width:1100px){.bt-appbar__end>.bt-label{display:none}}
 @media(max-width:760px){
  .af-start .bt-start__text{padding-right:20px}

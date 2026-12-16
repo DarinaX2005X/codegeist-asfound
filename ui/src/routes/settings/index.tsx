@@ -74,7 +74,7 @@ export default function Settings() {
   const finishReset = () => { setLeft(undefined); if (active==='sample') setLabId('main'); };
   return <section className="af-settings">
     <header className="af-settings__headline">
-      <div><h1 className="bt-title">Lab settings</h1><p className="bt-quiet">Choose where each record goes when a calibration fails.</p></div>
+      <div><h1 className="bt-title">Lab settings</h1></div>
       <Button icon="upload" disabled={pending} onClick={()=>{setLabId('main');navigate('/import');}}>Import lab records</Button>
     </header>
     {error && <Notice tone="caution" title={error} action={<Button onClick={()=>setLoad(n=>n+1)}>Reload</Button>} />}
@@ -82,10 +82,10 @@ export default function Settings() {
       <div className="af-settings__columns">
         <div className="af-settings__sheet">
           <section>
-            <h2 className="bt-heading">Deviation routing</h2>
-            <p className="bt-quiet">{import.meta.env.DEV ? 'This local preview simulates the site destinations for both labs.' : 'Both labs use these destinations. Opening a deviation in the sample lab can create real issues, requests and reports here.'}</p>
+            <h2 className="bt-heading">Destinations</h2>
+            <p className="bt-quiet">{import.meta.env.DEV ? 'Local preview simulates both labs.' : 'Both labs can create real issues, requests and reports here.'}</p>
             {(!complete || running(setup)) && <>
-              <p>Automatic setup creates missing destinations in Jira, Jira Service Management and Confluence. You can also choose existing destinations below.</p>
+              <p>Setup creates any missing destinations.</p>
               <div><Button variant="primary" onClick={()=>void action('setup')} pending={running(setup) || busy === 'setup'} disabled={pending} pendingLabel="Setting up Asfound">
                 {setup?.status === 'failed' ? 'Retry site setup' : 'Set up Asfound on this site'}
               </Button></div>
@@ -108,8 +108,7 @@ export default function Settings() {
           </section>
           <section>
             <div className="af-lab-id"><Icon name="method"/> Sample lab {active==='sample' && <strong>In use</strong>}</div>
-            <h2 className="bt-heading">Practice cases</h2>
-            <p className="bt-quiet">Try a calibration failure on a separate set of instruments and runs shared by this site.</p>
+
             {site.sampleLoaded ? <>
               <Button disabled={pending} onClick={()=>openBoard('sample')}>{active === 'sample' ? 'View sample instruments' : 'Switch to sample lab'}</Button>
               <Button variant="quiet" disabled={pending} pending={busy==='resetSample'} pendingLabel="Resetting sample lab" onClick={()=>setReset(true)}>Reset sample lab</Button>
@@ -191,7 +190,7 @@ function Destinations({ site, pending, onSave, reload, saved, clearSaved }: {
     else onSave(result.data);
   }
 
-  return <form onChange={clearSaved} onSubmit={e=>{e.preventDefault();void save();}}>
+  return <form onInvalidCapture={e=>{const el=e.target as HTMLElement;const section=el.closest('details');if(section)section.open=true}} onChange={clearSaved} onSubmit={e=>{e.preventDefault();void save();}}>
     <fieldset disabled={pending || saving}>
       <div className="af-settings__pair">
         <div className="af-route"><Icon name="issue"/><div>Owner issues<span>Jira</span></div></div>
@@ -209,20 +208,21 @@ function Destinations({ site, pending, onSave, reload, saved, clearSaved }: {
       </div>
       {!options?.spaces?.length && !loading && <p className="bt-label">Ask a site admin to install Asfound in Confluence on this site. Then grant page access in the target space and reload the choices.</p>}
       {(!options || Object.keys(options.problems).length>0) && !loading && <div><Button onClick={()=>{setError('');setRetry(n=>n+1);}}>Reload choices</Button></div>}
-      <h2 className="bt-heading">Lab and schedule</h2>
+      <details className="af-schedule"><summary className="bt-strong">Lab and reminders</summary>
       <div className="af-settings__local">
         <Field label="Lab name" value={name} required maxLength={80} onChange={e=>setName(e.target.value)} />
         <Field label="Time zone" value={zone} required onChange={e=>setZone(e.target.value)} placeholder="Europe/London" />
       </div>
       <div className="af-settings__schedule">
         <div className="af-rule">
-          <label htmlFor="af-lead">Advance notice for service and calibration</label>
+          <label htmlFor="af-lead">Reminder timing</label>
           <input type="range" min="0" max="365" step="1" id="af-lead" value={lead || '0'} onChange={e=>setLead(e.target.value)}/>
           <div aria-hidden><span>Today</span><span>365 days</span></div>
         </div>
         <Field label="Lead time"  unit="days ahead" type="number" required min={0} max={365} step={1} value={lead} onChange={e=>setLead(e.target.value)} />
       </div>
-      <Checkbox label="Automatically create a service request or Jira task for upcoming calibration or maintenance" detail="Jira admins only. Uses the lead time above." checked={!!draft.reminderEnabled} onChange={v=>{setDraft({...draft,reminderEnabled:v});clearSaved();}} />
+      <Checkbox label="Create service requests or Jira tasks before calibration or maintenance" detail="Jira admins only." checked={!!draft.reminderEnabled} onChange={v=>{setDraft({...draft,reminderEnabled:v});clearSaved();}} />
+      </details>
       {error && <Notice tone="caution" title={error} action={<Button onClick={reload}>Reload saved values</Button>} />}
       <div className="af-settings__actions">
         <Button type="submit" variant="primary" pending={saving} pendingLabel="Saving settings" disabled={loading || saving || !name.trim()}>Save settings</Button>

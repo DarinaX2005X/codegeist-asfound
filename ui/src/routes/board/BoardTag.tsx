@@ -105,7 +105,6 @@ export function Certificate({inst,primary}:{inst:BoardInstrument;primary:boolean
         <figcaption className="bt-label">Limit ±{limit} {param.unit}</figcaption>
       </figure>}
     </div>
-    <div className="af-cert-bottom"><p className="bt-label">{inst.id==='HPLC-3'?'Compare each run with its method.':'Follow checks that used this weight.'}</p>
-      <Button variant={primary?'primary':'secondary'} onClick={()=>navigate(target)}>{action}</Button></div>
+    <div className="af-cert-bottom">      <Button variant={primary?'primary':'secondary'} onClick={()=>navigate(target)}>{action}</Button></div>
   </div>;
 }

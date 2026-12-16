@@ -95,14 +95,14 @@ export default function IssueContext() {
 
       {closed ? (
         <Notice title="This deviation is closed">
-          Closed {d.closedAt ? shortWhen(d.closedAt, tz) : ''}{closer ? ` by ${closer}` : ''}. The decisions below are the record and can no longer change.
+          Closed {d.closedAt ? shortWhen(d.closedAt, tz) : ''}{closer ? ` by ${closer}` : ''}. Decisions are read only.
         </Notice>
       ) : null}
 
       {affected.length ? (
         <>
           {!closed && affected.some(l => !l.run.disposition) &&
-            <Button block variant="secondary" onClick={() => toRun(affected.find(l => !l.run.disposition)!.run.bookingId)}>Find next undecided run</Button>}
+            <Button block variant="secondary" onClick={() => toRun(affected.find(l => !l.run.disposition)!.run.bookingId)}>Next undecided run</Button>}
           <ul className="bt-dv-rows">
             {affected.map((l) => (
               <RunItem key={l.run.bookingId} id={`ip-run-${l.run.bookingId}`} d={d} line={l} tz={tz} showOwner={!owner}>
@@ -116,12 +116,12 @@ export default function IssueContext() {
       )}
 
       {cleared.length ? (
-        <div className="bt-ip__cleared">
-          <StateWord kind="cleared">{cleared.length === 1 ? '1 of your runs is cleared' : `${cleared.length} of your runs are cleared`}</StateWord>
+        <details className="bt-ip__cleared"><summary style={{cursor:"pointer"}}>
+          <StateWord kind="cleared">{cleared.length === 1 ? '1 of your runs is cleared' : `${cleared.length} of your runs are cleared`}</StateWord></summary>
           <ul className="bt-dv-rows">
             {cleared.map((l) => <RunItem key={l.run.bookingId} d={d} line={l} tz={tz} />)}
           </ul>
-        </div>
+        </details>
       ) : null}
 
       <div className="bt-ip__foot">

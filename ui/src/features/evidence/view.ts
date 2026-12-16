@@ -138,8 +138,9 @@ export function traceView(scene: Scene, paramKey: string, traced: number, trigge
       const v = verdicts.get(b.id);
       if (!v) return { run, method, verdict: 'outside', error: null, point: null, reasonKind: 'outside', reason: 'Ran outside the suspect window' } as Triaged;
       const r = reasonFor(v, param.key);
-      const ctx = reasonCtx(scene, param, trigger, b.methodId);
       const mine = r.parameterKey === param.key;
+      const contextParam=mine?param:scene.instrument.parameters.find(p=>p.key===r.parameterKey)??param;
+      const ctx = reasonCtx(scene, contextParam, trigger, b.methodId);
       return {
         run, method, verdict: v.verdict,
         error: mine && r.error !== undefined ? r.error : null,

@@ -122,14 +122,8 @@ export default function Macro() {
         <StateWord kind={closed ? 'in-tolerance' : 'out-of-tolerance'}>{dev.status === 'opening' ? 'Opening' : closed ? 'Closed' : 'Open'}</StateWord>
       </div>
       <p className="bt-body">
-        <span className="bt-strong">{affected.length} affected</span>, {cleared} cleared
-        {affected.length ? '. ' : '.'}
-        {affected.length ? (
-          <>
-            <span className="bt-strong">{decided.length} of {affected.length}</span> affected runs have a disposition
-            {counts.length ? ` (${counts.map(([k, n]) => `${n} ${WORD[k]}`).join(', ')})` : ''}.
-          </>
-        ) : null}
+        <strong>{decided.length} of {affected.length}</strong> affected runs decided, {cleared} cleared
+        {counts.length>0 && <span className="bt-label"> ({counts.map(([k,n])=>`${n} ${WORD[k]}`).join(', ')})</span>}
       </p>
       {affected.length ? (
         <div style={{ display: 'flex', gap: 3 }} role="img" aria-label={`${decided.length} of ${affected.length} affected runs decided`}>
@@ -144,7 +138,7 @@ export default function Macro() {
       ) : null}
       {links.length ? (
         <p className="bt-label">
-          Created:{' '}
+
           {links.map((a, i) => (
             <span key={`${a.kind}${a.externalKey}`}>
               {i ? ', ' : ''}
@@ -154,7 +148,7 @@ export default function Macro() {
         </p>
       ) : null}
       {failed ? <p className="bt-label" style={{ color: 'var(--bt-signal-text)' }}>{failed === 1 ? 'One item' : `${failed} items`} could not be created yet. Retry in Asfound.</p> : null}
-      <p className="bt-label">Read from Asfound at {new Date(load.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Updates every 30 seconds.</p>
+      <p className="bt-label">Updated {new Date(load.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>
     </div>
   );
 }

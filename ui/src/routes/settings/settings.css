@@ -49,3 +49,5 @@
  .af-settings__report .bt-field {grid-column:auto}
 }
 
+.af-settings__sheet .af-schedule{border-top:1px solid var(--bt-rule);padding-top:18px}
+.af-settings__sheet .af-schedule summary{text-decoration:none}

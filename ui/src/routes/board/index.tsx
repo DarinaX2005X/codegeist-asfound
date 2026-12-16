@@ -26,12 +26,10 @@ function readFilters(lab: string): Filters {
   try { return { ...NO_FILTERS, ...JSON.parse(sessionStorage.getItem(FILTER_KEY(lab)) ?? '{}') }; } catch { return NO_FILTERS; }
 }
 
-const longDay = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-
 type State = { phase: 'loading' } | { phase: 'error'; error: AppErrorShape } | { phase: 'ready'; board: BoardResult };
 
 export default function Board(_props: ScreenProps) {
-  const { labId, info } = useLab();
+  const { labId } = useLab();
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [filters, setFiltersState] = useState<Filters>(() => readFilters(labId));
   const load = useCallback(async () => {
@@ -63,14 +61,15 @@ export default function Board(_props: ScreenProps) {
 
   const { board } = state;
   if (!board.instruments.length) return <Welcome />;
-  return <Filled board={board} filters={filters} setFilters={setFilters} labName={(info?.lab as { name?: string } | undefined)?.name} />;
+  return <Filled board={board} filters={filters} setFilters={setFilters} />;
 }
 
-function Filled({ board, filters, setFilters, labName }: { board: BoardResult; filters: Filters; setFilters: (f: Filters) => void; labName?: string }) {
+function Filled({ board, filters, setFilters }: { board: BoardResult; filters: Filters; setFilters: (f: Filters) => void; labName?: string }) {
   const { navigate } = useRouter();
   const now = useMemo(() => labLocal(new Date().toISOString(), board.timeZone), [board.timeZone]);
   const all = useMemo(() => sortForToday(board.instruments), [board.instruments]);
   const [scope,setScope]=useState('all');
+  const [technical,showTechnical]=useState(false);
   const matches=useMemo(()=>applyFilters(all,filters),[all,filters]);
   const options=useMemo(()=>filterOptions(all,filters),[all,filters]);
   const groups=[
@@ -86,16 +85,16 @@ function Filled({ board, filters, setFilters, labName }: { board: BoardResult; f
   return <section className="bt-board" aria-labelledby="board-title">
     <header className="bt-board__head">
       <div><h1 className="bt-title" id="board-title">Instruments</h1>
-        <p className="bt-quiet">{labName && labName+', '}{longDay(board.today)}</p></div>
+</div>
       <div className="af-register-tools">
-        <Button icon="upload" onClick={()=>navigate('/import')}>Import records</Button>
-        <Button icon="calendar" onClick={()=>navigate('/calendar')}>Bookings</Button>
+        <Button className="af-board-import" icon="upload" onClick={()=>navigate('/import')}>Import records</Button>
+        <Button onClick={()=>showTechnical(!technical)} aria-pressed={technical}>{technical?'Compact view':'Show history'}</Button>
       </div>
     </header>
-    {!!featured.length && <section className="af-cert-slips" aria-label="Sample calibration reviews">
+    {!!featured.length && !filtered && <details className="af-sample-records"><summary>Sample certificates</summary><section className="af-cert-slips" aria-label="Sample calibration reviews">
       {featured.map((i,n)=><Certificate key={i.id} inst={i} primary={n===0}/>)}
-    </section>}
-    <section className="af-register" aria-label="Instrument register">
+    </section></details>}
+    <section className={technical?"af-register":"af-register af-register--compact"} aria-label="Instrument register">
       <div className="af-register-head">
         <div className="af-register-tabs" role="group" aria-label="Filter by availability">
           {groups.map(g=><button type="button" key={g.id} aria-pressed={g.id===scope} onClick={()=>setScope(g.id)}>{g.label} <span>{g.items.length}</span></button>)}
@@ -110,7 +109,7 @@ function Filled({ board, filters, setFilters, labName }: { board: BoardResult; f
       </div>
       {filtered && <div className="af-register-summary"><span aria-live="polite">Showing {shown.length} of {all.length} instruments</span><Button variant="quiet" onClick={clear}>Clear filters</Button></div>}
       {!!shown.length && <div className="af-register-labels bt-label" aria-hidden>
-        <span>Instrument</span><span>Location / serial</span><span>As found, 6 weeks</span><span>Last good check</span><span>Status</span><span></span>
+        <span>Instrument</span><span>{technical?"Location and serial":"Location"}</span><span>As found, 6 weeks</span><span>Last good check</span><span>Status</span><span></span>
       </div>}
       {shown.map(i=><BoardTag key={i.id} inst={i} timeZone={board.timeZone} now={now}/>)}
       {!shown.length && <p className="af-register-none">No instrument matches these filters.</p>}

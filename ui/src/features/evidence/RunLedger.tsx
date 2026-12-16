@@ -39,7 +39,6 @@ export function RunLedger({ scene, assessment, trigger, paramKey, focusRun, onFo
 
   const affected = rows.filter((r) => r.v.verdict === 'affected');
   const cleared = rows.filter((r) => r.v.verdict === 'cleared');
-  const pairs = new Set(affected.map((r) => `${r.v.ownerId}|${r.v.projectKey}`)).size;
   const groups = groupBy(affected, (r) => (by === 'owner' ? `${r.v.ownerId}|${r.v.projectKey}` : r.v.projectKey));
   const clearedGroups = groupBy(cleared, (r) => r.kind);
   const unit = param.label.replace(/\s+temperature$/i, '').toLowerCase();
@@ -49,7 +48,6 @@ export function RunLedger({ scene, assessment, trigger, paramKey, focusRun, onFo
       <div className="bt-band bt-band--signal">
         <StateSign kind="affected" size={20} />
         <h2 className="bt-heading">{affected.length === 1 ? '1 run affected' : `${affected.length} runs affected`}</h2>
-        {affected.length ? <span className="bt-body bt-quiet">{pairs === 1 ? 'One issue goes to its owner' : `${pairs} issues, one per owner and project`}</span> : null}
         {affected.length ? (
           <span className="bt-band__end">
             <Segmented label="Group affected runs" value={by} onChange={(v) => setBy(v as By)} options={[{ value: 'owner', label: 'Owner' }, { value: 'project', label: 'Project' }]} />
@@ -63,26 +61,27 @@ export function RunLedger({ scene, assessment, trigger, paramKey, focusRun, onFo
         const samples = [...new Set(list.flatMap((r) => r.v.samples))];
         const first = list[0].v;
         return (
-          <div className="bt-group" key={g}>
-            <div className="bt-group__head">
+          <details className="bt-group" key={g}>
+            <summary className="bt-group__head">
               {by === 'owner' ? (
                 <Person name={personName(scene, first.ownerId)} detail={`${first.projectKey}, ${projectName(scene, first.projectKey) ?? 'project'}`} />
               ) : (
                 <span className="bt-group__title"><span className="bt-strong">{g}</span><span className="bt-label">{projectName(scene, g) ?? ''}</span></span>
               )}
-              <SampleList samples={samples} runs={list.length} />
-            </div>
+              <span>{list.length} {list.length===1?'run':'runs'}</span>
+            </summary>
+            <SampleList samples={samples} runs={list.length} />
             <ul className="bt-rows">
               {list.map((r) => <LedgerRow key={r.v.bookingId} r={r} scene={scene} focused={focusRun === r.v.bookingId} onFocus={onFocusRun} />)}
             </ul>
-          </div>
+          </details>
         );
       })}
 
       <div className="bt-band bt-band--quiet">
         <StateSign kind="cleared" size={20} />
         <h2 className="bt-heading">{cleared.length === 1 ? '1 run cleared' : `${cleared.length} runs cleared`}</h2>
-        <span className="bt-body bt-quiet">Within the screening rules. Review each reason before release.</span>
+
       </div>
       {cleared.length === 0 ? <p className="bt-body bt-triage__none">Every run in the window is affected.</p> : null}
       {clearedGroups.map(([kind, list]) => (
@@ -96,18 +95,18 @@ function ClearedGroup({ title, list, scene, focusRun, onFocusRun }: { title: str
   const [all, setAll] = useState(false);
   const shown = all ? list : list.slice(0, 4);
   return (
-    <div className="bt-group">
-      <div className="bt-group__head">
+    <details className="bt-group">
+      <summary className="bt-group__head">
         <span className="bt-strong">{title}</span>
         <span className="bt-label">{list.length === 1 ? '1 run' : `${list.length} runs`}</span>
-      </div>
+      </summary>
       <ul className="bt-rows">
         {shown.map((r) => <LedgerRow key={r.v.bookingId} r={r} scene={scene} focused={focusRun === r.v.bookingId} onFocus={onFocusRun} />)}
       </ul>
       {list.length > 4 ? (
         <Button variant="quiet" className="bt-ledger2__more" onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${list.length}`}</Button>
       ) : null}
-    </div>
+    </details>
   );
 }
 

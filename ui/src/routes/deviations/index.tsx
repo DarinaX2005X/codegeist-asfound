@@ -74,7 +74,7 @@ function DeviationList() {
     <section className="bt-dl" aria-labelledby="dl-title">
       <div className="bt-dl-title">
         <h1 id="dl-title" className="bt-title">Deviations</h1>
-        <Button icon="bench" onClick={() => navigate('/board')}>View instruments</Button>
+        {!list.length && <Button icon="bench" onClick={() => navigate('/board')}>View instruments</Button>}
       </div>
       {error ? (
         <Notice tone="caution" title="Deviations could not load" action={<Button onClick={() => setTick(t => t+1)}>Try again</Button>}>{error.message}</Notice>
@@ -83,7 +83,7 @@ function DeviationList() {
           <StateSign kind="in-tolerance" size={32} />
           <div>
             <h2 className="bt-heading">No deviations yet</h2>
-            <p className="bt-body bt-quiet">Open a failed check or calibration from an instrument to review the affected runs. Once you open a deviation, you can track each owner’s decisions here.</p>
+            <p className="bt-body bt-quiet">Choose a failed check or calibration from an instrument.</p>
           </div>
         </div>
       ) : (
@@ -159,15 +159,10 @@ function Row({ d, tz }: { d: DeviationFull; tz: string }) {
         <span className="bt-dl-work">
           <span className="bt-dl-progress">
             {affected.length > 0 && <DecisionTicks runs={affected} />}
-            <strong>{left ? `${left} ${left===1?'run needs':'runs need'} a decision` : closed
+            <strong>{left ? `${left} ${left===1?'run':'runs'} left` : closed
               ? `${decided} ${decided===1?'run':'runs'} decided` : needsAdvance(d) ? 'Creating linked work' : 'Ready to close'}</strong>
           </span>
-          {waiting.length > 0 ? <span className="bt-dl-people">
-            {waiting.map(g => <span key={JSON.stringify([g.ownerId,g.projectKey])}>
-              {personName(d,g.ownerId)} <span className="bt-label">{g.projectKey}</span>
-              <span className="bt-label">{g.lines.length} left</span>
-            </span>)}
-          </span> : <span className="bt-label">{summary || 'No runs require review'}</span>}
+          {waiting.length === 0 && <span className="bt-label">{summary || 'No runs require review'}</span>}
           {failed > 0 && <span className="bt-label bt-signal-text">{failed} {failed===1?'link':'links'} failed</span>}
         </span>
         <Icon name="chevron" size={18} className="bt-dl-chevron"/>
