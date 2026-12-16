@@ -5,13 +5,19 @@
 
 **Asfound for Jira** shows which runs a failed calibration may have affected. It compares the error with the tolerance of each run’s method and sends the work to its owner after confirmation. QA decides whether the results can be used.
 
-[![Changing the oven error from +1.4 to +2.2 °C puts two more runs under review](docs/readme/readings.webp)](docs/readme/oven.png)
+[![Check method limits, investigate the second point and find a retest slot](docs/readme/readings.webp)](docs/readme/oven.png)
 
 *In this synthetic example, R03 and R10 allow ±2.0 °C. Select the image for the full certificate view.*
 
 [Follow a failed calibration through retest](docs/demo.mp4) · 77 s · [Devpost gallery](docs/gallery)
 
 In the sample lab on a Forge development installation, we saved +1.4 °C for HPLC-3 at 40 °C. An authenticated external client used `show-impact_development` with +2.2 °C to identify R03 and R10. All three externally listed tools were read-only. No external issues were created in this test.
+
+### Production walkthrough
+
+Turn the dial to compare a different error against every method limit. Choose **Find retest slot** after a retest decision to look for a compatible instrument over the next seven days. Check the proposed booking before confirming. In a live Rovo chat, **Lab desk** identified R03 and R10 as the two additional runs at +2.2 °C.
+
+Install on a Jira Cloud test site with a site administrator. Connect Confluence on the same site if needed. Use synthetic data for evaluation. [Data handling and support](https://github.com/DarinaX2005X/forge-app-support/blob/main/Asfound.md)
 
 ## Try locally
 
@@ -24,7 +30,7 @@ npm run dev
 
 Open [127.0.0.1:5397](http://127.0.0.1:5397). For another port, set `$env:ASFOUND_PORT='5398'` before starting. The local preview keeps records in memory and simulates Atlassian requests. Restart it to clear those records.
 
-1. Change the HPLC-3 oven error to **+2.2 °C**. Select **03** to see why the run now needs review.
+1. Change the HPLC-3 oven error to **+2.2 °C**. Select **R03** to see why the run now needs review.
 2. Choose **Review sample runs**. Open **Evidence** for the last passing check or **Run ledger** for owners, samples and reasons.
 3. Compare the **As found** values before saving.
 
@@ -101,4 +107,4 @@ This Codegeist 2026 prototype supports investigation. It has no independent appr
 
 ## Materials
 
-The invented lab and methods come from the [sample generator](src/sample/generate.ts). The application builds on the existing Benchtrace TypeScript engine, Forge services and Asfound UI kit in this repository. The React interface bundles [Archivo](docs/readme/Archivo-LICENSE.txt) through Fontsource under SIL OFL 1.1. The header uses the local outlined wordmark. The [capture script](scripts/readme-media.py) records the slider, certificate, deviation and reference chain from a fresh local server with Python Playwright, Chromium and FFmpeg with animated WebP support.
+The invented lab and methods come from the [sample generator](src/sample/generate.ts). The application builds on the existing Benchtrace TypeScript engine, Forge services and Asfound UI kit in this repository. The React interface bundles [Archivo](docs/readme/Archivo-LICENSE.txt) through Fontsource under SIL OFL 1.1. The header uses the local outlined wordmark. The [capture script](scripts/readme-media.py) records the calibration exercise, certificate, deviation and reference chain from a fresh local server with Python Playwright, Chromium and FFmpeg with animated WebP support.
