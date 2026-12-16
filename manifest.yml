@@ -22,6 +22,7 @@ modules:
       resolver:
         function: resolver
       title: Asfound
+      icon: resource:agent;app-icon.svg
       layout: blank
       pages:
         - title: Board
@@ -71,6 +72,7 @@ modules:
   rovo:agent:
     - key: lab-desk
       name: Lab desk
+      icon: resource:agent;app-icon.svg
       description: Books shared lab instruments, reports calibration results and shows
         which runs a failure affects
       prompt: resource:agent;lab-desk.txt
