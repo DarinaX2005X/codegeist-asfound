@@ -6,7 +6,7 @@ import { AppError } from '../../domain/result';
 import type { Deviation, EvidenceEvent, Instrument, InstrumentParameter, LabId } from '../../domain/types';
 import type { Store } from '../../store/store';
 import { plusMinusU, signedU, plainU } from '../../report/format';
-import { computeAssessment, loadInstrumentData, saveAssessment, staleness, type Assessment } from './assess';
+import { chainData, computeAssessment, loadInstrumentData, saveAssessment, staleness, type Assessment } from './assess';
 import { canonical, isDuplicate, ms, stableId } from './util';
 
 export interface RecordPayload {
@@ -210,7 +210,7 @@ export async function recordEvidence(store: Store, labId: LabId, payload: Record
   let saved: RecordedEvent | null = null;
   if (v.visitId) {
     const visit = await store.getEvidence(labId, v.visitId);
-    if (!visit || visit.instrumentId !== instrument.id) throw bad('The calibration visit was not found on this instrument.', 'visitId');
+    if (!visit || visit.kind !== 'calibration' || v.kind !== 'calibration' || visit.instrumentId !== instrument.id) throw bad('The calibration visit was not found on this instrument.', 'visitId');
     if (visit.results.length === 0 && (store as CompletingStore).completeEvidence) {
       const done = await (store as CompletingStore).completeEvidence!(labId, visit.id, { ...event, id: visit.id, measuredAt: visit.measuredAt });
       if (done) saved = done as RecordedEvent;
@@ -257,7 +257,7 @@ async function sameOrConflict(store: Store, labId: LabId, instrument: Instrument
 async function replay(store: Store, labId: LabId, instrument: Instrument, existing: EvidenceEvent): Promise<RecordResult> {
   if (existing.outcome === 'pass') return { event: existing, assessment: null, message: passingMessage(instrument, existing), duplicate: true };
   let assessment = (await store.latestAssessmentForTrigger(labId, existing.id)) as Assessment | null;
-  if (!assessment) assessment = await saveAssessment(store, await computeAssessment(store, labId, existing, new Date().toISOString()));
+  if (!assessment) assessment = await saveAssessment(store, await computeAssessment(store, labId, existing, existing.recordedAt));
   return { event: existing, assessment, duplicate: true };
 }
 
@@ -318,10 +318,13 @@ export async function impactInputs(store: Store, labId: LabId, payload: { instru
     throw new AppError('invalid_time', 'Enter when the values were measured.', { field: 'measuredAt' });
   }
   const d = await loadInstrumentData(store, labId, payload.instrumentId);
-  return { instrument: d.instrument, evidence: d.evidence, bookings: d.bookings, methods: d.methods, assessedAt: now };
+  const related = await chainData(store, labId, d.instrument);
+  const references = related.evidence.some(e=>e.usedReferenceIds?.includes(d.instrument.id)) ? related : undefined;
+  return { instrument: d.instrument, evidence: d.evidence, bookings: d.bookings, methods: d.methods, assessedAt: now, references };
 }
 
 export interface ImpactView {
+  timeZone: string;
   event: RecordedEvent;
   instrument: Instrument;
   assessment: Assessment | null;
@@ -361,11 +364,12 @@ export async function impactView(store: Store, labId: LabId, eventId: string, fr
   const bookings = await Promise.all([...ids].map(async (id) => local.get(id) ?? store.getBooking(labId, id)));
 
   return {
+    timeZone: (await store.getLab(labId))?.timeZone ?? 'UTC',
     event, instrument: d.instrument, assessment, stale, ...(currentHash ? { currentHash } : {}),
     deviation: dev ? { id: dev.id, number: dev.number, status: dev.status } : null,
     people: people.map((p) => ({ id: p.id, name: p.name, role: p.role })),
     projects: projects.map((p) => ({ key: p.key, name: p.name })),
-    methods: d.methods.map((m) => ({ id: m.id, name: m.name })),
+    methods: d.methods,
     bookings: bookings.filter(Boolean),
     evidence: d.evidence as RecordedEvent[],
     instruments: instruments.map((i) => ({ id: i.id, name: i.name, status: i.status })),

@@ -5,7 +5,7 @@ import { traceChain, type ChainEvidence, type ChainResult } from '../../domain/c
 import type { Booking, EvidenceEvent, Instrument, LabId, Method, StoredAssessment } from '../../domain/types';
 import { AppError } from '../../domain/result';
 import type { Store } from '../../store/store';
-import { FAR_FUTURE, isDuplicate, ms, stableId } from './util';
+import { canonical, FAR_FUTURE, isDuplicate, ms, stableId } from './util';
 
 /** What the store keeps for an assessment: the engine output, the chain, and the wall-clock time it was computed. */
 export type Assessment = StoredAssessment & { chain: ChainResult | null; computedAt: string };
@@ -66,14 +66,30 @@ export function runEngine(data: InstrumentData, trigger: EngineEvidence, now: st
   return a;
 }
 
+// Keep large labs from issuing every SQL query at once.
+async function collect<T>(ids: string[], load: (id: string) => Promise<T[]>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let i = 0; i < ids.length; i += 8) {
+    for (const batch of await Promise.all(ids.slice(i, i + 8).map(load))) {
+      for (const row of batch) rows.push(row);
+    }
+  }
+  return rows;
+}
+
 /** Instruments whose evidence names any reference: the only ones a chain can reach. */
-async function chainData(store: Store, labId: LabId, root: Instrument) {
+export async function chainData(store: Store, labId: LabId, root: Instrument) {
   const instruments = await store.listInstruments(labId);
-  const evidenceLists = await Promise.all(instruments.map((i) => (i.id === root.id ? Promise.resolve([] as EvidenceEvent[]) : store.listEvidence(labId, i.id))));
-  const evidence = evidenceLists.flat() as ChainEvidence[];
-  const candidates = [...new Set(evidence.filter((e) => (e.usedReferenceIds ?? []).length > 0).map((e) => e.instrumentId))];
-  const bookingLists = await Promise.all(candidates.map((id) => store.bookingsInWindow(labId, id, null, FAR_FUTURE)));
-  return { instruments, evidence, bookings: bookingLists.flat() };
+  const ids = instruments.filter(i => i.id !== root.id).map(i => i.id);
+  const evidence = await collect<ChainEvidence>(ids, id => store.listEvidence(labId, id));
+  // Only read run logs reachable from this reference. Cycles terminate at the first repeat.
+  const reachable = new Set([root.id]);
+  for (const reference of reachable) {
+    for (const e of evidence) if (e.usedReferenceIds?.includes(reference)) reachable.add(e.instrumentId);
+  }
+  reachable.delete(root.id);
+  const bookings = await collect([...reachable], id => store.bookingsInWindow(labId, id, null, FAR_FUTURE));
+  return { instruments, evidence, bookings };
 }
 
 export async function computeAssessment(store: Store, labId: LabId, trigger: EvidenceEvent, now: string, data?: InstrumentData): Promise<Assessment> {
@@ -87,7 +103,17 @@ export async function computeAssessment(store: Store, labId: LabId, trigger: Evi
       instruments: cd.instruments, evidence: [...cd.evidence, ...d.evidence], bookings: cd.bookings, methods: d.methods, assessedAt: now,
     });
   }
-  return { ...a, id: stableId('as', labId, trigger.id, a.inputHash), labId, chain, computedAt: now };
+  // The root hash alone misses a late run on a downstream instrument. Fingerprint the
+  // actual reviewed evidence, bounds and verdicts. Exclude unrelated future bookings,
+  // which are handled separately by secure() at lock time. SQL input_hash is 16 chars.
+  const inputHash = chain && chain.levels.length > 1
+    ? stableId('chain', a.inputHash, chain.version, canonical(chain.levels.slice(1).map(level => ({
+        id: level.instrumentId, via: level.questionedBy, status: level.status, bound: level.bound,
+        questioned: level.questioned, window: level.window, closing: level.closingEvidence,
+        failures: level.assessment?.failures, runs: level.assessment?.runs,
+      })))).slice(-16)
+    : a.inputHash;
+  return { ...a, inputHash, id: stableId('as', labId, trigger.id, inputHash), labId, chain, computedAt: now };
 }
 
 /** Stores an assessment; the same inputs give the same id, so a repeat returns the stored one. */
@@ -105,7 +131,7 @@ export async function saveAssessment(store: Store, a: Assessment): Promise<Asses
 
 /** Out of date when the inputs, recomputed at the stored window end, hash differently. */
 export async function staleness(store: Store, labId: LabId, trigger: EvidenceEvent, stored: StoredAssessment): Promise<{ stale: boolean; currentHash: string }> {
-  const d = await loadInstrumentData(store, labId, trigger.instrumentId);
-  const a = runEngine(d, trigger, stored.assessedAt);
+  const asOf = (stored as Partial<Assessment>).computedAt ?? stored.assessedAt;
+  const a = await computeAssessment(store, labId, trigger, asOf);
   return { stale: a.inputHash !== stored.inputHash, currentHash: a.inputHash };
 }

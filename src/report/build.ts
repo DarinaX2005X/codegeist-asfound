@@ -7,7 +7,7 @@
 import type { EvidenceEvent, ParameterFailure, Reason, RunVerdict } from '../domain/impact';
 import type { ChainResult, ChainLevelStatus } from '../domain/chain';
 import type { Disposition } from '../domain/types';
-import { clock, date, dateTime, dec, ms, plain, plainU, plural, plusMinusU, signed, signedU, span, THIN } from './format';
+import { clock, date, dateTime, dec, ms, plain, plainU, plural, plusMinusU, signed, signedU, span, THIN, withUnit as withU } from './format';
 import { paramInfo, reasonSentence, type ParamInfo } from './text';
 import { renderTrace } from './trace';
 import type { ReportArtifact, ReportAssessment, ReportAttachment, ReportDeviation, ReportLab, ReportOutput } from './types';
@@ -370,11 +370,8 @@ function runRow(e: Env, ref: RunRef): Part[] {
   const sameDay = date(r.start, e.tz) === date(r.end, e.tz);
   const when = `${dateTime(r.start, e.tz)} to ${sameDay ? clock(r.end, e.tz) : dateTime(r.end, e.tz)}`;
   return [
-    strong(r.bookingId),
-    ...(e.chain ? [ref.instrumentName] : []),
-    when,
-    personName(e, r.ownerId),
-    r.projectKey,
+    join([strong(r.bookingId), ...(e.chain ? [ref.instrumentName] : []), when], br),
+    join([personName(e, r.ownerId), r.projectKey], br),
     r.methodId ?? 'none recorded',
     lines((q, pi) => (q.setPoint === null || q.setPoint === undefined ? 'not recorded' : inHeader ? plain(q.setPoint) : plainU(q.setPoint, pi.pointUnit))),
     lines((q) => (q.code === 'not_used_by_method' ? 'not used' : q.tolerance === undefined ? '' : inHeader ? dec(q.tolerance) : plusMinusU(q.tolerance, q.unit))),
@@ -389,11 +386,8 @@ function runColumns(e: Env): Column[] {
   const pi = e.param(e.a.failures[0].parameterKey);
   const inH = unitHeader(e);
   return [
-    { label: 'Run' },
-    ...(e.chain ? [{ label: 'Instrument' }] : []),
-    { label: 'Date and time' },
-    { label: 'Owner' },
-    { label: 'Project' },
+    { label: e.chain ? 'Run, instrument, date and time' : 'Run, date and time' },
+    { label: 'Owner and project' },
     { label: 'Method' },
     { label: inH ? `Set point (${pi.pointUnit})` : 'Set point', align: 'right' },
     { label: inH ? `Method tolerance (±${pi.unit})` : 'Method tolerance ±', align: 'right' },
@@ -427,6 +421,52 @@ function methodsTable(e: Env): Raw {
     ];
   });
   return table([{ label: 'Method' }, { label: 'Name' }, { label: 'Tolerance on the failed parameter', align: 'right' }, { label: 'Affected', align: 'right' }, { label: 'Cleared', align: 'right' }], rows);
+}
+
+const levelStatusWord: Record<ChainLevelStatus, string> = {
+  root: 'Failed item',
+  window_open: 'Window open, locked',
+  closed_by_later_evidence: 'Window closed by later evidence',
+  cleared_by_margin: 'Cleared by margin',
+  already_in_chain: 'Already assessed above',
+  beyond_depth_limit: 'Not assessed: depth limit',
+};
+
+/** The chain as levels (standard, instrument, runs), each with its window, its runs and the sentence the engine wrote. */
+function chainSection(e: Env): Raw {
+  const chain = e.chain as ChainResult;
+  const levels = table(
+    [{ label: 'Level', align: 'right' }, { label: 'Item' }, { label: 'Questioned through' }, { label: 'Outcome' }, { label: 'Window' }, { label: 'Runs affected', align: 'right' }, { label: 'Runs cleared', align: 'right' }, { label: 'Locked' }],
+    chain.levels.map((lv) => [
+      String(lv.depth),
+      strong(lv.instrumentName),
+      lv.questionedBy ?? '',
+      levelStatusWord[lv.status],
+      lv.window ? `${lv.window.start ? dateTime(lv.window.start, e.tz) : 'first booking'} to ${dateTime(lv.window.end, e.tz)}` : '',
+      lv.assessment && lv.depth > 0 ? String(lv.assessment.summary.affected) : '',
+      lv.assessment && lv.depth > 0 ? String(lv.assessment.summary.cleared) : '',
+      lv.lock ? 'Yes' : 'No',
+    ]),
+  );
+  const notes = ul(chain.levels.map((lv) => x`${strong(`Level ${lv.depth}, ${lv.instrumentName}`)}: ${lv.note}`));
+  const records = chain.levels.flatMap((lv) => lv.questioned);
+  const recTable = records.length
+    ? table(
+        [{ label: 'Item' }, { label: 'Record' }, { label: 'Measured' }, { label: 'Used reference' }, { label: 'Reading', align: 'right' }, { label: 'Bound added', align: 'right' }, { label: 'Re-evaluated', align: 'right' }, { label: 'Limit ±', align: 'right' }, { label: 'Result' }],
+        records.map((q) => [
+          q.instrumentId,
+          `${q.kind === 'check' ? (q.checkCode ?? 'check') : 'calibration'} (${q.evidenceId})`,
+          dateTime(q.measuredAt, e.tz),
+          q.referenceId,
+          q.reading === null ? 'no value' : signedU(q.reading, q.unit),
+          q.addedBound === null ? '' : withU(dec(q.addedBound), q.unit),
+          q.reevaluated === null ? 'cannot be re-evaluated' : withU(dec(q.reevaluated), q.unit),
+          withU(dec(q.limit), q.unit),
+          q.valid ? 'Stays valid (inside the limit)' : strong('Rejected'),
+        ]),
+      )
+    : '';
+  return x`${sentence('A failed reference puts in question every check or calibration that used it inside its own suspect window. A questioned result is re-read with the reference’s worst-case error added; it stays valid evidence only while the sum is still inside the limit.')}${levels}${notes}${recTable ? x`${p(strong('Questioned results'))}${recTable}` : ''}`;
 }
 
 function artifactFor(e: Env, kind: ReportArtifact['kind'], ownerId?: string, projectKey?: string): ReportArtifact | undefined {
@@ -568,11 +608,11 @@ function body(e: Env, withTrace: boolean, files: string[]): string {
 
   const affected = affectedRuns(e);
   const cleared = clearedRuns(e);
-  out.push(h2(`Runs affected (${affected.length})`), affected.length ? table(runColumns(e), affected.map((q) => runRow(e, q))) : sentence('No run is affected.'));
+  out.push(h2(`Runs affected (${affected.length})`), affected.length ? table(runColumns(e), affected.map((q) => runRow(e, q)), 'wide') : sentence('No run is affected.'));
   out.push(
     h2(`Runs cleared (${cleared.length})`),
     sentence('These runs fall inside the window but are not affected. They stay on record with their reason (ISO/IEC 17025 7.10.2).'),
-    cleared.length ? table(runColumns(e), cleared.map((q) => runRow(e, q))) : sentence('No run was cleared.'),
+    cleared.length ? table(runColumns(e), cleared.map((q) => runRow(e, q)), 'wide') : sentence('No run was cleared.'),
   );
   if (e.runs.length) out.push(h2('Methods and tolerances'), methodsTable(e));
 
@@ -608,7 +648,13 @@ function build(dev: ReportDeviation, a: ReportAssessment, artifacts: ReportArtif
       }),
     };
   });
-  return { title: reportTitle(dev, a, lab), storage: body(e, true, files), storageWithoutTrace: body(e, false, files), attachments };
+  return {
+    title: reportTitle(dev, a, lab),
+    storage: body(e, true, files),
+    storageWithoutTrace: body(e, false, files),
+    attachments,
+    pageProperties: { 'content-appearance-draft': 'full-width', 'content-appearance-published': 'full-width' },
+  };
 }
 
 /** The report as filed when the deviation opens (and rebuilt whenever a disposition changes). */

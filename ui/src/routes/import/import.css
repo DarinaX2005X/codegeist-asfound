@@ -1,0 +1,51 @@
+.af-import {display:grid;gap:22px;grid-template-columns:minmax(0,1fr);container:af-import / inline-size}
+.af-import header {max-width:76ch;display:grid;gap:4px}
+.af-import__grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(304px,30%);gap:22px;align-items:start}
+.af-import__sheet {display:grid;gap:16px;grid-template-columns:minmax(0,1fr);background:var(--bt-paper);border:1px solid var(--bt-rule);border-radius:6px;padding:20px;min-width:0;overflow-wrap:anywhere;scroll-margin-top:16px}
+.af-import__sheet>p {font-size:14px;line-height:21px}
+.af-sheets {display:flex;align-items:stretch;gap:20px;padding-inline:20px;margin:-20px -20px 0;border-bottom:1px solid var(--bt-rule)}
+.af-sheets button {border:0;border-bottom:2px solid transparent;background:none;padding:14px 0 12px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--bt-text-2)}
+.af-sheets button:hover {border-color:var(--bt-edge)}
+.af-sheets button[aria-pressed=true] {color:var(--bt-text);font-weight:600;border-color:currentColor}
+.af-import__actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.af-import__actions .bt-label:last-child:not(:only-child) {margin-left:auto}
+.af-import__assets {padding-bottom:14px;border-bottom:1px solid var(--bt-rule)}
+.af-import__assets > * + * {margin-top:12px}
+.af-import__assets summary {cursor:pointer;font-size:14px}
+.af-import__assets li {justify-content:flex-start}
+.af-csv-field {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:16px;border-bottom:1px solid var(--bt-rule)}
+.af-filemeta {font-family:var(--af-mono);margin-right:auto}
+.af-csv-field .bt-strong {font-size:17px;line-height:22px}
+.af-csv-field .bt-btn {height:30px;font-size:13px;padding-inline:10px}
+.af-log-editor {display:grid;grid-template-columns:44px minmax(0,1fr);border:1px solid var(--bt-edge);border-radius:4px;overflow:hidden}
+.af-log-editor:focus-within,.af-log-editor.af-drag {border-color:var(--bt-text);box-shadow:0 0 0 1px var(--bt-text)}
+.af-lines,.af-log-editor textarea {height:106px;padding:10px 12px;line-height:20px;font-family:var(--af-mono);font-size:13px;border:0;background:var(--bt-paper)}
+.af-lines {background:var(--bt-bench);border-right:1px solid var(--bt-rule);padding-inline:4px 8px;text-align:right;color:var(--bt-text-2);overflow:hidden}
+.af-lines span {display:block}
+.af-lines::after {content:"";display:block;height:20px}
+.af-log-editor textarea {width:100%;resize:none;outline:none;white-space:pre;overflow:auto}
+.af-log-editor textarea::placeholder {color:var(--bt-text-2)}
+.af-import__records li {padding-block:10px;border-top:1px solid var(--bt-rule)}
+.af-import__records li p {margin-top:4px}
+.af-import__records .bt-tag {display:block;margin-bottom:4px}
+.af-correction {cursor:pointer;padding:0;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--bt-signal-text);border:none;text-align:left;font-weight:600}
+.af-file-status {display:grid}
+.af-file-status>div {display:flex;gap:8px;align-items:center;padding-block:12px;border-bottom:1px solid var(--bt-rule);font-size:14px;font-weight:600}
+.af-file-status span {font:13px var(--af-mono);color:var(--bt-text-2);margin-left:auto}
+.af-source {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:14px;background:var(--bt-bench);border-radius:4px;font-size:13px}
+.af-source span {color:var(--bt-text-2)}
+.af-source strong {font-family:var(--af-mono);text-align:right}
+@container af-import (min-width:901px){ aside.af-import__sheet {position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto} }
+@container af-import (max-width:900px){ .af-import__grid {grid-template-columns:minmax(0,1fr);gap:16px} }
+@container af-import (max-width:550px){
+ .af-import__sheet {padding:14px}
+ .af-sheets {padding-inline:14px;margin:-14px -14px 0;gap:10px;justify-content:space-between}
+ .af-sheets button {font-size:13px}
+ .af-sheets button svg {display:none}
+ .af-csv-field .bt-strong {font-size:15px}
+ .af-csv-field .bt-btn {font-size:13px}
+ .af-lines {padding-inline:2px 4px}
+ .af-log-editor {grid-template-columns:32px minmax(0,1fr)}
+ .af-filemeta {order:3;width:100%}
+}
+

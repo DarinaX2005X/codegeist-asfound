@@ -7,7 +7,7 @@ import type { Store } from '../../store/store';
 import { ensureMainLab, syncIntegrationSettings } from './labs';
 
 export interface SampleProvider {
-  loadSampleLab(store: Store, now: Date): Promise<Record<string, number>>;
+  loadSampleLab(store: Store, now: Date, options?: { scenario: "chain" | "default" }): Promise<Record<string, number>>;
   resetSampleLab(store: Store): Promise<Record<string, number> | void>;
 }
 
@@ -16,7 +16,6 @@ export function setSampleProvider(p: SampleProvider) { provider = p; }
 
 async function sample(): Promise<SampleProvider> {
   if (provider) return provider;
-  // @ts-ignore src/sample is written by sample-builder
   const mod = (await import('../../sample')) as SampleProvider;
   provider = mod;
   return mod;
@@ -38,7 +37,7 @@ export async function loadSample(store: Store, now: Date): Promise<{ counts: Rec
     if (await store.getLab('sample')) return { counts: await countRows(store), alreadyLoaded: true };
     const p = await sample();
     try {
-      const counts = await p.loadSampleLab(store, now);
+      const counts = await p.loadSampleLab(store, now, { scenario: "chain" });
       await syncIntegrationSettings(store);
       return { counts, alreadyLoaded: false };
     } catch (e) {

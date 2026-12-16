@@ -38,6 +38,7 @@ export interface LabSettings {
   requestTypeId?: string;
   confluenceSpaceId?: string;
   confluenceSpaceKey?: string;
+  reminderEnabled?: boolean; // opt-in for main lab only
   reminderLeadDays: number;   // default 14
   auditParentPageId?: string;
 }
@@ -114,6 +115,7 @@ export interface Booking extends EngineBooking {
 }
 
 export interface EvidenceEvent extends EngineEvidence {
+  usedReferenceIds?: string[];
   labId: LabId;
   recordedAt: string;
   recordedByAccountId: string | null;

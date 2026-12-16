@@ -9,10 +9,12 @@ import { Icon, type IconName } from './Icon';
     due soon                 stem dotted (evidence ageing), dot inside caution
     overdue                  stem dotted, no dot (no current evidence) caution
     outside window           thin bracket, no dot                      ink-3
-    locked                   padlock                                   signal
+    locked / out of service   padlock                                  signal
+    result not recorded      solid bracket, an open ring on the stem: ink 2
+                             (the reading was taken, its value is not in yet)
   The sign always travels with its word.
 */
-export type StateKind = 'in-tolerance' | 'cleared' | 'out-of-tolerance' | 'affected' | 'due-soon' | 'overdue' | 'outside' | 'locked';
+export type StateKind = 'in-tolerance' | 'cleared' | 'out-of-tolerance' | 'affected' | 'due-soon' | 'overdue' | 'outside' | 'locked' | 'pending';
 
 const signColor: Record<StateKind, string> = {
   'in-tolerance': 'var(--bt-text)',
@@ -23,6 +25,7 @@ const signColor: Record<StateKind, string> = {
   overdue: 'var(--bt-caution)',
   outside: 'var(--bt-text-3)',
   locked: 'var(--bt-signal)',
+  pending: 'var(--bt-text-2)',
 };
 
 export function StateSign({ kind, size = 16, title }: { kind: StateKind; size?: number; title?: string }) {
@@ -41,6 +44,20 @@ export function StateSign({ kind, size = 16, title }: { kind: StateKind; size?: 
           <rect x="1.5" y="13" width="9" height="2" rx="0.4" />
           <circle cx="13" cy="3.25" r="2.4" />
         </g>
+      </svg>
+    );
+  }
+  if (kind === 'pending') {
+    return (
+      <svg {...svg}>
+        {title ? <title>{title}</title> : null}
+        <g fill="currentColor">
+          <rect x="3" y="1.5" width="10" height="2" rx="0.4" />
+          <rect x="3" y="12.5" width="10" height="2" rx="0.4" />
+          <rect x="7" y="1.5" width="2" height="3.6" />
+          <rect x="7" y="10.9" width="2" height="3.6" />
+        </g>
+        <circle cx="8" cy="8" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
       </svg>
     );
   }

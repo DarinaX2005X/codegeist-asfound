@@ -233,3 +233,33 @@ test('user data is escaped in every section: labels, check names, people, method
     assert.ok(out.title.length < 255);
   }
 });
+
+test('reference chain: levels, questioned results and the questioned instrument\'s runs are on the page', () => {
+  const lvAssessment = {
+    ...assessment, instrumentId: 'BAL-1', failures: [{ parameterKey: 'mass', label: 'Accuracy at 10 g', unit: 'mg', acceptanceLimit: 0.1, failingPoints: [], windowStart: at(-37, '07:50'), windowEnd: at(0, '09:20'), adjusted: false, ignoredEvidence: [] }],
+    runs: [
+      { bookingId: 'BW10', ownerId: 'aiko', projectKey: 'PD', methodId: 'M-POT-204', samples: ['PD204-PC-U09-S01'], start: at(-19, '10:00'), end: at(-19, '10:30'), verdict: 'affected' as const, reasons: [{ code: 'exceeds_tolerance' as const, parameterKey: 'mass', unit: 'mg', setPoint: 2000, error: 0.38, pointFailed: true, tolerance: 0.2 }] },
+      { bookingId: 'BW06', ownerId: 'maya', projectKey: 'PD', methodId: 'M-HCP-204', samples: ['x'], start: at(-35, '10:00'), end: at(-35, '10:30'), verdict: 'cleared' as const, reasons: [{ code: 'within_tolerance' as const, parameterKey: 'mass', unit: 'mg', setPoint: 5000, error: 0.38, pointFailed: true, tolerance: 1.0 }] },
+    ],
+    summary: { affected: 1, cleared: 1, owners: ['aiko'], projects: ['PD'], samples: [] },
+  };
+  const chain = {
+    version: 'chain/1' as const, truncated: false,
+    totals: { examined: 16, affected: 10, cleared: 6, locked: ['BAL-1'] },
+    levels: [
+      { depth: 0, instrumentId: 'HPLC-3', instrumentName: 'HPLC-3', questionedBy: null, status: 'root' as const, bound: [], questioned: [], window: { start: assessment.windowStart, end: assessment.windowEnd }, startEvidenceId: null, closingEvidence: null, assessment, lock: true, note: 'The failed item.' },
+      { depth: 1, instrumentId: 'BAL-1', instrumentName: 'BAL-1', questionedBy: 'W-010', status: 'window_open' as const, bound: [], window: { start: at(-37, '07:50'), end: at(0, '09:20') }, startEvidenceId: null, closingEvidence: null, assessment: lvAssessment, lock: true, note: 'Bound 0.38 mg cannot be shown good at 10 g; window open and BAL-1 locked.',
+        questioned: [{ evidenceId: 'EV-1', instrumentId: 'BAL-1', kind: 'check' as const, checkCode: 'BAL-DAILY', measuredAt: at(-2, '07:50'), referenceId: 'W-010', parameterKey: 'mass', point: 10000, unit: 'mg', reading: 0.12, addedBound: 0.18, reevaluated: 0.3, limit: 0.2, valid: false }] },
+    ],
+  };
+  const out = buildImpactReport(dev(), { ...assessment, chain }, artifacts, lab);
+  checkStorage(out.storage);
+  const t = text(out.storage);
+  assert.match(t, /Reference chain/);
+  assert.match(t, /Window open, locked/);
+  assert.match(t, /Bound 0\.38 mg cannot be shown good/);
+  assert.match(t, /Rejected/);
+  assert.match(t, /BW10 BAL-1/); // chain run carries its instrument
+  assert.match(t, /Runs affected \(10\)/); // 9 on HPLC-3 + BW10
+  assert.match(t, /Aiko Tanaka PD/);
+});

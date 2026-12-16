@@ -68,6 +68,8 @@ export interface ReportOutput {
   storageWithoutTrace: string;
   /** SVG files to attach to the page (names match the ri:attachment references in `storage`). */
   attachments: ReportAttachment[];
+  /** Confluence page properties to set on the page (full-width layout, so the run tables have room). */
+  pageProperties: Record<string, string>;
 }
 
 export type ReportDeviation = Pick<Deviation, 'number' | 'instrumentId' | 'status' | 'openedBy' | 'openedAt' | 'closedAt' | 'closedBy' | 'runs'> & Partial<Pick<Deviation, 'id'>>;

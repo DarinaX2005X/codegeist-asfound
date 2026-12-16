@@ -192,6 +192,7 @@ export function KitPage() {
             <ul className="bt-created__list">
               <CreatedRow icon="issue" state="created" keyLabel="STAB-218" href="https://example.atlassian.net/browse/STAB-218" title={<Person name="Priya Raman" detail="API-117 stability study" size="s" />} detail="4 affected runs, 24 samples listed" />
               <CreatedRow icon="page" state="pending" stage="Writing the page" title="Impact assessment DEV-002" />
+              <CreatedRow icon="lock" state="waiting" title="Lock HPLC-3 in the calendar" />
               <CreatedRow icon="wrench" state="failed" title="Oven repair and recalibration, HPLC-3" reason="Jira Service Management has no Lab Services project on this site. Everything else was created and is safe." action={<Button variant="quiet">Open Settings</Button>} />
               <CreatedRow icon="wrench" state="failed" retryPending title="Oven repair and recalibration, HPLC-3" reason="The request could not be sent. Everything else was created and is safe." />
             </ul>

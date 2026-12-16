@@ -165,6 +165,7 @@ export const MIGRATIONS: [string, string][] = [
     artifact_id VARCHAR(64) NULL,
     PRIMARY KEY (lab_id, instrument_id, due_kind, due_date)
   )`],
+  ['v013_evidence_refs', 'ALTER TABLE evidence_events ADD COLUMN IF NOT EXISTS reference_ids_json TEXT NULL'],
 ];
 
 export const LAB_TABLES = ['reminders', 'artifacts', 'deviation_runs', 'deviations', 'assessments', 'evidence_events', 'bookings', 'methods', 'instruments', 'projects', 'people'] as const;

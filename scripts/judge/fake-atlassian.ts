@@ -73,9 +73,27 @@ export function fakeAtlassian() {
     { match: is('GET', /^\/wiki\/api\/v2\/spaces/), respond: () => json(200, { results: [{ id: '7000', key: 'LABQ', name: 'Lab Quality', type: 'global' }] }) },
     { match: is('POST', /^\/wiki\/api\/v2\/spaces$/), respond: (req: AtlassianRequest) => json(201, { id: '7000', key: body(req).key }) },
     {
+      match: is('GET', /^\/wiki\/api\/v2\/pages\?/),
+      respond: (req: AtlassianRequest) => {
+        const params = new URLSearchParams(req.path.split('?')[1]);
+        return json(200, { results:pages.filter(p => p.spaceId === params.get('space-id') && p.title === params.get('title'))
+          .map(p => ({ id:p.id, title:p.title, _links:{webui:'/spaces/LABQ/pages/'+p.id} })), _links:{base:'https://judge.atlassian.net/wiki'} });
+      },
+    },
+    {
+      match: is('GET', /^\/wiki\/api\/v2\/pages\/[^/]+\/properties\?/),
+      respond: (req: AtlassianRequest) => {
+        const p = pages.find(x=>x.id === req.path.split('/')[5]);
+        if (!p) return json(404,{});
+        const key = new URLSearchParams(req.path.split('?')[1]).get('key');
+        return json(200,{ results:Object.entries(p.properties).filter(([k])=>!key || k===key).map(([k,value])=>({key:k,value})) });
+      },
+    },
+    {
       match: is('POST', /^\/wiki\/api\/v2\/pages$/),
       respond: (req: AtlassianRequest) => {
         const b = body(req);
+        if (pages.some(p=>p.spaceId === b.spaceId && p.title === b.title)) return json(400,{message:'Duplicate title'});
         const p: FakePage = { id: String(++pageSeq), title: String(b.title), spaceId: String(b.spaceId), version: 1, body: String(b.body?.value ?? ''), properties: {} };
         pages.push(p);
         return json(200, { id: p.id, title: p.title, version: { number: 1 }, _links: { webui: `/spaces/LABQ/pages/${p.id}`, base: 'https://judge.atlassian.net/wiki' } });
@@ -94,7 +112,7 @@ export function fakeAtlassian() {
       match: is('GET', /^\/wiki\/api\/v2\/pages\/[^/?]+(\?|$)/),
       respond: (req: AtlassianRequest) => {
         const p = pages.find((x) => x.id === req.path.split('/')[5].split('?')[0]);
-        return p ? json(200, { id: p.id, title: p.title, version: { number: p.version }, body: { storage: { value: p.body } } }) : json(404, {});
+        return p ? json(200, { id: p.id, title: p.title, version: { number: p.version }, body: { storage: { value: p.body } }, _links:{ webui:'/spaces/LABQ/pages/'+p.id, base:'https://judge.atlassian.net/wiki' } }) : json(404, {});
       },
     },
     {

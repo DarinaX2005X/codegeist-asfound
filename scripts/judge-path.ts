@@ -77,7 +77,7 @@ const steps: [string, () => Promise<void>][] = [
   ['Board: BAL-2 overdue, CENT-1 locked, PLATE-1 due soon, HPLC-3 waiting for its result', async () => {
     const b = await call<{ instruments: { id: string; health: string }[] }>('board.list', { labId: 'sample' });
     const h = Object.fromEntries(b.instruments.map((i) => [i.id, i.health]));
-    expect(b.instruments.length === 14, `expected 14 instruments, got ${b.instruments.length}`);
+    expect(b.instruments.length === 15, `expected 15 instruments, got ${b.instruments.length}`);
     expect(h['BAL-2'] === 'overdue' && h['CENT-1'] === 'locked' && h['PLATE-1'] === 'due_soon' && h['HPLC-3'] === 'pending_result', `health was ${JSON.stringify(h)}`);
   }],
   ['Booking BAL-2 is refused because its calibration is overdue', async () => {
@@ -125,10 +125,16 @@ const steps: [string, () => Promise<void>][] = [
     expect(closed.status === 'closed', `deviation status ${closed.status}`);
   }],
   ['Rovo book-instrument books HPLC-1 for the chat user', async () => {
-    const { bookInstrument } = await import('../src/rovo/actions');
-    const r = await bookInstrument({ instrument: 'HPLC-1', start: labDay(1, '13:00'), durationMinutes: 120, method: 'M-RPA-117', project: 'STAB', labId: 'sample' }, { principal: { accountId: ACCOUNT } });
-    if (!r.ok && /not available yet/.test(r.message)) throw new NotBuilt(r.message);
+    const { instrumentStatus, bookInstrument } = await import('../src/rovo/actions');
+    const identity = { principal: { accountId: ACCOUNT } };
+    const query = { instrument: 'HPLC-1', start: labDay(1, '13:00'), durationMinutes: 120, lab: 'sample' };
+    const availability = await instrumentStatus(query, identity);
+    const slot = (availability.data as { nextFree?: { start: string } } | undefined)?.nextFree;
+    if (!slot) throw new Failed('No available slot found: ' + availability.message);
+    const r = await bookInstrument({ ...query, start: slot.start, method: 'M-RPA-117', project: 'STAB', confirmed: true }, identity);
     expect(r.ok, `refused: ${r.message}`);
+    const booking = await store.getBooking('sample', (r.data as { bookingId: string }).bookingId);
+    expect(booking?.source === 'rovo' && booking.createdByAccountId === ACCOUNT, 'booking was not attributed to the chat user');
   }],
 ];
 

@@ -329,6 +329,7 @@
 .bt-created__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bt-created__stage { display: inline-flex; align-items: center; gap: 8px; }
 .bt-created--failed > svg { color: var(--bt-signal); }
+.bt-created--waiting > svg, .bt-created--waiting .bt-strong { color: var(--bt-text-2); }
 
 .bt-ledger { display: flex; flex-direction: column; gap: 16px; }
 .bt-ledger__row { display: flex; flex-wrap: wrap; gap: 6px; }

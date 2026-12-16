@@ -16,6 +16,7 @@ export interface Parameter {
   short: string;          // "column oven"
   unit: string;           // "°C"
   limit: number;          // instrument acceptance at calibration, ± in unit
+  setPointUnit?: string;
   tracedPoint: number;    // the point the trace plots, e.g. 40
   points: number[];       // calibrated points, e.g. [25, 40, 60]
   decimals: number;

@@ -4,7 +4,7 @@ import { AppError } from '../../domain/result';
 import type { Lab, LabId, LabSettings } from '../../domain/types';
 import type { Store } from '../../store/store';
 import { getAtlassian, path, type AtlassianClient } from '../../adapters/atlassian/client';
-import { patchSettings, publicSettings, requireLab, syncIntegrationSettings, type StoredSettings } from './labs';
+import { publicSettings, requireLab, syncIntegrationSettings, type StoredSettings } from './labs';
 import { clearSiteChecks } from './checks';
 import { isValidTimeZone } from './tz';
 import { SETUP_NAMES, unusableFields } from './site-setup';
@@ -140,6 +140,12 @@ export async function saveSettings(store: Store, labId: LabId, payload: { settin
   const lead = input.reminderLeadDays === undefined ? current.reminderLeadDays : Number(input.reminderLeadDays);
   if (!Number.isInteger(lead) || lead < 0 || lead > 365) throw new AppError('invalid_input', 'Reminder lead time is a whole number of days from 0 to 365.', { field: 'reminderLeadDays' });
   next.reminderLeadDays = lead;
+  if (input.reminderEnabled !== undefined) {
+    if (typeof input.reminderEnabled !== 'boolean' || (input.reminderEnabled && labId !== 'main')) {
+      throw new AppError('invalid_input', 'Automatic reminders are available only for your own lab.', { field: 'reminderEnabled' });
+    }
+    next.reminderEnabled = input.reminderEnabled;
+  }
   for (const f of TEXT_FIELDS) {
     if (input[f] === undefined) continue;
     const v = input[f];
@@ -188,6 +194,16 @@ export async function saveSettings(store: Store, labId: LabId, payload: { settin
     if (key) next.confluenceSpaceKey = key;
   }
 
+  // Scheduled writes run as the app. Only a Jira admin may opt in or redirect them.
+  if (labId === 'main' && (current.reminderEnabled || next.reminderEnabled)) {
+    const auth = await asUser<{permissions?: {ADMINISTER?: {havePermission?: boolean}}}>(client, 'jira', '/rest/api/3/mypermissions?permissions=ADMINISTER');
+    if (auth.status !== 200 || auth.json?.permissions?.ADMINISTER?.havePermission !== true) {
+      throw new AppError('forbidden', 'Only a Jira administrator can change settings with automatic reminders enabled.');
+    }
+    if (next.reminderEnabled && !(next.serviceDeskId && next.requestTypeId) && !(next.jiraProjectId && next.issueTypeId)) {
+      refuse('reminderEnabled', 'Choose a service desk and request type, or a Jira project and issue type, for reminders.');
+    }
+  }
   const saved = await patchSettingsChecked(store, labId, lab.rowVersion, payload.expectedVersion, next);
   let result = saved;
   const tz = payload.timeZone as string | undefined;
@@ -206,12 +222,10 @@ async function patchSettingsChecked(store: Store, labId: LabId, loadedVersion: n
     const cur = await store.getLab(labId);
     throw new AppError('stale', 'Somebody changed the settings. Review the current values and save again.', { details: { current: cur ? publicSettings(cur.settings as StoredSettings) : null, currentVersion: cur?.rowVersion } });
   }
-  // Setup progress is kept; only the keys the person edits change. A concurrent setup write retries inside patchSettings.
-  let first = true;
-  return patchSettings(store, labId, (cur) => {
-    const merged: StoredSettings = { ...next };
-    if (cur.setup !== undefined) merged.setup = cur.setup;
-    if (first) { first = false; }
-    return merged;
-  });
+  // Never reapply an outdated form over a concurrent change to the reminder destination.
+  const before = await store.getLab(labId);
+  const settings: StoredSettings = { ...next, setup: (before?.settings as StoredSettings | undefined)?.setup };
+  const saved = await store.updateLabSettings(labId, settings, expected);
+  if (!saved) throw new AppError('stale', 'Somebody changed the settings. Reload them before saving.');
+  return saved;
 }

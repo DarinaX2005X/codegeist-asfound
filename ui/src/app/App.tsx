@@ -2,8 +2,8 @@
 // Screens are lazy so the board does not carry the calendar's code. Each screen lives in ui/src/routes/<key>/ (owners in
 // the stage files) and gets the route params.
 import { Component, lazy, Suspense, type ComponentType, type ErrorInfo, type ReactNode, useEffect, useState } from 'react';
-import { Logo, Mark } from '../kit/components/Logo';
-import { Button, Tabs } from '../kit/components/controls';
+import { Logo } from '../kit/components/Logo';
+import { Button } from '../kit/components/controls';
 import { Notice, Skeleton } from '../kit/components/display';
 import { Icon } from '../kit/components/Icon';
 import { LabProvider, useLab } from './lab';
@@ -68,6 +68,7 @@ function Shell() {
   const { labId } = useLab();
 
   useEffect(() => {
+    window.scrollTo(0,0);
     if (!screen) navigate('/board', { replace: true });
   }, [screen, navigate]);
 
@@ -75,27 +76,25 @@ function Shell() {
   const Screen = screen ? screens[screen] : null;
 
   return (
-    <div className="bt-screen bt-shell">
-      <header className="bt-appbar">
-        <div className="bt-appbar__brand">
-          <span className="bt-appbar__logo"><Logo height={22} /></span>
-          <span className="bt-appbar__mark"><Mark size={24} /></span>
-          {labId === 'sample' ? (
-            <span className="bt-sample" title="Sample lab: kept apart from your own instruments">
-              <Icon name="bench" size={16} />
-              Sample lab
-            </span>
-          ) : null}
+    <div className="bt-screen bt-shell af-shell">
+      <aside className="af-rail">
+        <button type="button" className="af-wordmark" aria-label="Asfound home" onClick={()=>navigate('/board')}><Logo height={19}/></button>
+        <div className="af-workspace">
+          <button onClick={()=>navigate('/settings')} title="Switch labs in Settings"><Icon name="bench" size={17}/>{labId==='sample'?'Sample lab':'My lab'}<Icon name="chevron" size={14}/></button>
         </div>
-        <nav className="bt-appbar__nav" aria-label="Asfound">
-          <Tabs label="Asfound" value={place} onChange={(v) => navigate(`/${v}`)} tabs={PLACES.map(({ value, label }) => ({ value, label }))} />
+        <nav aria-label="Lab workspace">
+          {PLACES.map((p,j)=><button type="button" key={p.value} aria-current={place===p.value?'page':undefined} onClick={()=>navigate('/'+p.value)}><Icon name={['method','calendar','issue','wrench'][j]} size={18}/><span>{p.label}</span></button>)}
         </nav>
-        <div className="bt-appbar__end"><AskLabDesk /></div>
-      </header>
+        <div className="af-utility">
+          <button type="button" onClick={()=>navigate('/import')}><Icon name="upload" size={18}/>Import records</button>
+          <button type="button" onClick={()=>navigate('/welcome')}><Icon name="page" size={18}/>Sample cases</button>
+          {import.meta.env.DEV ? <small>Local preview<br/>Simulated integrations</small> : <AskLabDesk/>}
+        </div>
+      </aside>
       <main className="bt-shell__main">
         <ScreenBoundary resetKey={path}>
           <Suspense fallback={<div className="bt-shell__loading" aria-busy="true"><Skeleton w="40%" h={28} /><Skeleton h={120} /></div>}>
-            {Screen ? <Screen params={params} query={query} /> : null}
+            {Screen ? <Screen key={labId+path+query.toString()} params={params} query={query} /> : null}
           </Suspense>
         </ScreenBoundary>
       </main>

@@ -165,7 +165,7 @@ export function traceOf(i: BoardInstrument, timeZone: string): Traced | null {
   const unit = p.setPointUnit ?? p.unit;
   const parameter: Parameter = {
     key: p.key,
-    label: pt === null ? p.label : `${p.label} at ${pt} ${unit}`,
+    label: pt === null || p.label.endsWith(pt+' '+unit) ? p.label : p.label+' at '+pt+' '+unit,
     short: p.label.toLowerCase(),
     unit: p.unit,
     limit: p.acceptanceLimit,

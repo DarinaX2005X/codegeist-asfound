@@ -1,0 +1,15 @@
+.af-record {display:grid;gap:20px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.af-record .af-entry{padding:0 0 16px}
+.af-record .bt-crumbs{margin:0}
+.af-meter{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.af-meter>.bt-field{max-width:100%;width:420px}
+.af-reading{display:grid;grid-template-columns:160px minmax(0,1fr) 136px 150px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--bt-rule)}
+@media(max-width:760px){.af-reading{grid-template-columns:1fr 1fr}.af-reading>div{grid-column:1/-1;grid-row:1}.af-record .bt-stage{margin:0}}
+
+.af-record .bt-crumbs a{color:var(--bt-text);font-weight:600;text-decoration:none}
+.af-record .bt-crumbs a:hover{text-decoration:underline}
+.af-record .af-instrument-trace{border-radius:7px;padding:20px 24px}
+.af-instrument-trace .af-meter{margin-bottom:0}
+.af-record .af-pickpoint{color:#103035;width:400px;max-width:100%;min-width:0;--bt-text:#103035;--bt-text-2:#445c59;--bt-paper:white;--bt-rule:#d2ddda}
+.af-record .af-pickpoint .bt-field>label, .af-record .af-pickpoint .bt-field>span:first-child{color:white}
+@media(max-width:700px){.af-record .af-instrument-trace{padding:12px}.af-record .bt-title{font-size:25px}}

@@ -34,7 +34,7 @@ const rows: [string, number, string, string, string, string, string[], RunVerdic
 const methodOf: Record<string, string> = { R02: 'M-SEC-204', R03: 'M-RPP-204', R05: 'M-BNOH-301', R07: 'M-PEP-204', R10: 'M-RPP-204' };
 
 function expand(first: string, rest: string[]) {
-  const base = first.slice(0, first.length - rest[0].length);
+  const base = first.slice(0, first.length - (rest[1]?.length ?? 0));
   return [first, ...rest.slice(1).map((s) => base + s)];
 }
 
@@ -136,7 +136,7 @@ export async function fakeInvoke(key: string, payload: unknown): Promise<unknown
         Object.assign(next, {
           status: 'created',
           externalKey: isPage ? '1802241' : next.kind === 'jsm_request' ? `ASFSD-${n}` : `ASF-${n}`,
-          url: isPage ? 'https://one-atlas-unqf.atlassian.net/wiki/spaces/ASF/pages/1802241' : `https://one-atlas-unqf.atlassian.net/browse/${next.kind === 'jsm_request' ? 'ASFSD' : 'ASF'}-${n}`,
+          url: isPage ? 'https://example.atlassian.net/wiki/spaces/ASF/pages/1802241' : `https://example.atlassian.net/browse/${next.kind === 'jsm_request' ? 'ASFSD' : 'ASF'}-${n}`,
         });
       }
     }

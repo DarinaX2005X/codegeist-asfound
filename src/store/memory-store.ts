@@ -135,9 +135,18 @@ export class MemoryStore implements Store {
     return clone(this.evidence.filter((e) => e.labId === labId && e.instrumentId === instrumentId).sort((a, b) => ms(a.measuredAt) - ms(b.measuredAt)));
   }
   async getEvidence(labId: LabId, id: string) { const e = this.evidence.find((x) => x.labId === labId && x.id === id); return e ? clone(e) : null; }
-  async insertEvidence(events: EvidenceEvent[]) { this.evidence.push(...clone(events)); }
+  async insertEvidence(events: EvidenceEvent[]) {
+    if (events.some(e=>this.evidence.some(x=>x.labId===e.labId && x.id===e.id))) throw new Error('Duplicate evidence id');
+    this.evidence.push(...clone(events));
+  }
+  async completeEvidence(labId: LabId, id: string, e: EvidenceEvent) {
+    const visit = this.evidence.find(x=>x.labId===labId && x.id===id);
+    if (!visit || visit.kind!=='calibration' || visit.results.length || visit.covers.length) return null;
+    Object.assign(visit, clone(e), {note: e.note, certificateRef: e.certificateRef});
+    return clone(visit);
+  }
 
-  async insertAssessment(a: StoredAssessment) { this.assessments.push(clone(a)); }
+  async insertAssessment(a: StoredAssessment) { if(this.assessments.some(x=>x.id===a.id && x.labId===a.labId)) throw new Error('Duplicate assessment id'); this.assessments.push(clone(a)); }
   async getAssessment(labId: LabId, id: string) { const a = this.assessments.find((x) => x.labId === labId && x.id === id); return a ? clone(a) : null; }
   async latestAssessmentForTrigger(labId: LabId, triggerEventId: string) {
     const list = this.assessments.filter((x) => x.labId === labId && x.triggerEventId === triggerEventId);

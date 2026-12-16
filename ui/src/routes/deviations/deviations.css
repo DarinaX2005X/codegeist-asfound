@@ -1,0 +1,64 @@
+.bt-dl {display:grid;gap:20px;min-width:0;overflow-wrap:anywhere}
+.bt-dl-title,.bt-dl-tools,.bt-dl-filters,.bt-dl-empty {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bt-dl-title,.bt-dl-tools {justify-content:space-between}
+.bt-dl-book {background:var(--bt-paper);border:1px solid var(--bt-rule);border-radius:var(--bt-radius-m);container:deviations / inline-size}
+.bt-dl-tools {padding:14px 20px;gap:12px}
+.bt-dl-tools .af-review-search {width:300px}
+.bt-dl-filters {gap:4px}
+.bt-dl-filters button {display:flex;gap:8px;align-items:center;padding:0 14px;min-height:44px;font-weight:600;cursor:pointer;background:none;border:none;border-radius:var(--bt-radius-s);transition:background-color var(--bt-dur-hover) var(--bt-ease-out)}
+.bt-dl-filters button span {font-family:var(--af-mono);font-weight:400}
+.bt-dl-filters button:hover {background:var(--bt-inset)}
+.bt-dl-filters button:active {background:var(--bt-rule)}
+.bt-dl-filters button[aria-pressed=true] {background:var(--bt-action);color:var(--bt-action-text)}
+.bt-dl-filters button[aria-pressed=true]:hover {background:var(--bt-action-hover)}
+.bt-dl-columns,.bt-dl-row {display:grid;grid-template-columns:minmax(130px,15%) minmax(0,1.35fr) minmax(260px,1fr) 20px;gap:28px;align-items:center;padding:20px;border-top:1px solid var(--bt-rule)}
+.bt-dl-columns {background:var(--bt-bench);padding-block:10px;font-weight:600}
+.bt-dl-row {color:inherit;text-decoration:none;min-height:148px;transition:background-color var(--bt-dur-hover) var(--bt-ease-out)}
+.bt-dl-row:not(.is-closed) {padding-block:28px}
+.bt-dl-row:hover {background:var(--bt-hover-wash)}
+.bt-dl-row:focus-visible {outline-offset:-2px}
+.bt-dl-row:active {background:var(--bt-press-wash)}
+.bt-dl-id,.bt-dl-work,.bt-dl-datum,.bt-dl-people {display:grid;gap:6px}
+.bt-dl-id {justify-items:start}
+.bt-dl-finding {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(120px,1fr);gap:20px;align-items:center}
+.bt-dl-reading {display:grid;justify-items:center;gap:4px}
+.bt-dl-reading .bt-figure {color:var(--bt-signal-text)}
+.bt-dl-row.is-closed .bt-dl-reading .bt-figure {color:var(--bt-text)}
+.bt-dl-row.is-closed .af-error-scale g {--bt-signal:var(--bt-text-2)}
+.bt-dl-progress {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bt-dl-progress strong {font-weight:600}
+.bt-dl-people {gap:2px}
+.bt-dl-people>span {display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.bt-dl-people>span>span:first-child {font-family:var(--af-mono)}
+.bt-dl-people>span>span:last-child {margin-left:auto}
+.bt-dl-chevron {transform:rotate(-90deg);transition:transform var(--bt-dur-hover) var(--bt-ease-out)}
+.bt-dl-row:hover .bt-dl-chevron {transform:translateX(3px) rotate(-90deg)}
+.bt-dl-row:hover .bt-dl-id .bt-figure {text-decoration:underline;text-underline-offset:4px}
+.bt-dl-empty {padding:24px}
+.bt-dl-empty p {max-width:64ch}
+.bt-dl-preview {width:360px;max-width:100%}
+@container deviations (max-width:970px) {
+  .bt-dl-row,.bt-dl-columns {grid-template-columns:115px minmax(0,1fr) minmax(200px,1fr) 18px;gap:16px}
+  .bt-dl-finding {grid-template-columns:1fr;gap:8px}
+  .bt-dl-reading {grid-template-columns:auto minmax(60px,1fr);align-items:center}
+  .bt-dl-reading .bt-label {grid-row:2;grid-column:1;justify-self:start}
+  .bt-dl-reading .af-error-scale {grid-row:1/3;grid-column:2}
+}
+@container deviations (max-width:690px) {
+  .bt-dl-tools {padding:12px}
+  .bt-dl-tools .af-review-search {width:100%}
+  .bt-dl-filters {width:100%;flex-wrap:nowrap}
+  .bt-dl-filters button {flex:1;padding-inline:6px;gap:6px;justify-content:center;font-size:14px}
+  .bt-dl-columns {display:none}
+  .bt-dl-row,.bt-dl-row:not(.is-closed) {grid-template-columns:minmax(0,1fr) auto;padding:18px 16px;gap:14px}
+  .bt-dl-id {display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .bt-dl-id>.bt-label {margin-left:auto}
+  .bt-dl-chevron {grid-row:1;grid-column:2}
+  .bt-dl-finding,.bt-dl-work {grid-column:1/-1}
+  .bt-dl-finding {grid-template-columns:minmax(0,1fr) 38%;gap:12px}
+  .bt-dl-reading {grid-template-columns:1fr;gap:2px}
+  .bt-dl-reading .af-error-scale,.bt-dl-reading .bt-label {grid-column:1;grid-row:auto;justify-self:center}
+}
+@media(prefers-reduced-motion:reduce) {
+  .bt-dl-row:hover .bt-dl-chevron {transform:rotate(-90deg)}
+}

@@ -67,7 +67,7 @@ export async function syncIntegrationSettings(store: Store): Promise<void> {
     const next: StoredSettings = { ...(cur.settings as StoredSettings) };
     let changed = false;
     for (const f of INTEGRATION_FIELDS) {
-      if (from[f] !== undefined && next[f] !== from[f]) { (next as unknown as Record<string, unknown>)[f] = from[f]; changed = true; }
+      if (next[f] !== from[f]) { (next as unknown as Record<string, unknown>)[f] = from[f]; changed = true; }
     }
     if (!changed) return;
     if (await store.updateLabSettings('sample', next, cur.rowVersion)) return;

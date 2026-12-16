@@ -93,20 +93,40 @@ modules:
       function: actionInstrumentStatus
       actionVerb: GET
       description: |
-        Show whether a lab instrument can be used now: calibration state, lock and its reason, last good evidence and the next free slots.
+        Show whether a lab instrument can be used now: calibration state, lock and its reason, last good evidence and next available slot. Optionally check the requested start and duration.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: false
+          description: main or sample. Ask which lab when both have data.
         instrument:
           title: Instrument
           type: string
           required: true
           description: Instrument id or name as the lab writes it, for example HPLC-3
+        start:
+          title: Check from
+          type: string
+          required: false
+          description: Requested start in ISO 8601, in lab time unless offset provided
+        durationMinutes:
+          title: Minutes to check
+          type: integer
+          required: false
+          description: Length of slot, default 60 minutes
     - key: whats-due
       name: What is due
       function: actionWhatsDue
       actionVerb: GET
       description: |
-        List instruments that are overdue or due for calibration or maintenance, with open service requests.
+        List instruments that are overdue or due for calibration or maintenance, including reminder ticket links.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: false
+          description: main or sample. Ask which lab when both have data.
         withinDays:
           title: Within days
           type: integer
@@ -119,6 +139,16 @@ modules:
       description: |
         Book a lab instrument for a run for the person in the chat. Refuses locked, overdue or already booked time and says why.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: true
+          description: main or sample. Ask which lab when both have data.
+        confirmed:
+          title: Confirmed change
+          type: boolean
+          required: true
+          description: True only after the user confirms the exact change and lab. The sample lab also creates real Atlassian records when opening a deviation.
         instrument:
           title: Instrument
           type: string
@@ -128,7 +158,7 @@ modules:
           title: Start
           type: string
           required: true
-          description: Start of the run in ISO 8601 with time zone offset
+          description: Start of the run in ISO 8601, in lab time unless offset provided
         durationMinutes:
           title: Duration in minutes
           type: integer
@@ -142,7 +172,7 @@ modules:
         project:
           title: Project
           type: string
-          required: false
+          required: true
           description: Project code, for example STAB
         samples:
           title: Samples
@@ -150,12 +180,22 @@ modules:
           required: false
           description: Sample ids separated by commas
     - key: report-result
-      name: Report calibration or check result
+      name: Record one calibration point
       function: actionReportResult
       actionVerb: CREATE
       description: |
-        Record an as-found error for one calibrated point of an instrument and return which runs it puts under suspicion. Does not open a deviation.
+        Record an as-found error for one calibration point only and return which runs it puts under suspicion. Does not open a deviation.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: true
+          description: main or sample. Ask which lab when both have data.
+        confirmed:
+          title: Confirmed change
+          type: boolean
+          required: true
+          description: True only after the user confirms the exact change and lab. The sample lab also creates real Atlassian records when opening a deviation.
         instrument:
           title: Instrument
           type: string
@@ -179,15 +219,20 @@ modules:
         measuredAt:
           title: Measured at
           type: string
-          required: false
-          description: When the value was measured, ISO 8601; now when not given
+          required: true
+          description: When the value was measured, ISO 8601 in lab time unless offset provided. Never infer a missing time
     - key: show-impact
       name: Show impact
       function: actionShowImpact
       actionVerb: GET
       description: |
-        Show the runs affected and cleared by an instrument's latest failure or by a deviation, with the reason for each, grouped by owner.
+        Show the runs affected and cleared by an instrument's latest failure or by a deviation, with reasons and owners. To compare a hypothetical error without saving, supply compareError, parameter and point.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: false
+          description: main or sample. Ask which lab when both have data.
         instrument:
           title: Instrument
           type: string
@@ -198,6 +243,21 @@ modules:
           type: string
           required: false
           description: Deviation key, for example DEV-002
+        compareError:
+          title: Hypothetical as-found error
+          type: number
+          required: false
+          description: Compare the recorded error with this alternative in the same unit, without changing any record
+        parameter:
+          title: Parameter
+          type: string
+          required: false
+          description: Exact measured parameter name or key for the hypothetical comparison
+        point:
+          title: Point
+          type: number
+          required: false
+          description: Calibrated point for comparison, e.g. 40 for the 40 degree oven setting
     - key: open-deviation
       name: Open deviation
       function: actionOpenDeviation
@@ -205,11 +265,26 @@ modules:
       description: |
         Open the deviation for an instrument's latest failing result: lock the instrument and create the owner issues, the service request and the impact report.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: true
+          description: main or sample. Ask which lab when both have data.
+        confirmed:
+          title: Confirmed change
+          type: boolean
+          required: true
+          description: True only after the user confirms the exact change and lab. The sample lab also creates real Atlassian records when opening a deviation.
         instrument:
           title: Instrument
           type: string
           required: true
           description: Instrument id or name
+        assessmentId:
+          title: Reviewed assessment
+          type: string
+          required: true
+          description: Exact assessmentId returned by show-impact after reviewing the counts and effects with the user
     - key: record-disposition
       name: Record disposition
       function: actionRecordDisposition
@@ -217,6 +292,16 @@ modules:
       description: |
         Record what happens to one affected run: retest, accept with a justification, or discard.
       inputs:
+        lab:
+          title: Lab
+          type: string
+          required: true
+          description: main or sample. Ask which lab when both have data.
+        confirmed:
+          title: Confirmed change
+          type: boolean
+          required: true
+          description: True only after the user confirms the exact change and lab. The sample lab also creates real Atlassian records when opening a deviation.
         deviation:
           title: Deviation
           type: string

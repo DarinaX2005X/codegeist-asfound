@@ -50,7 +50,7 @@ export const methods: Method[] = [
   { id: 'M-RPA-117', name: 'RP-HPLC assay and related substances, API-117 (gradient)', requirements: [
     ...hplc(40, 1.0, 1.0, 254),
     // 25 mg standard weighing: the 100 g check weight proves nothing at this load (S2); the 10 g point is the S5 chain case
-    req('accuracy_100g', 0.025, 0.05, BAL1), req('accuracy_10g', 0.025, 0.10, BAL1), req('volume_200ul', 200, 0.5, ['PIP-200']),
+    req('accuracy_100g', 0.025, 0.05, BAL1), req('accuracy_10g', 0.025, 'not_used', BAL1), req('volume_200ul', 200, 0.5, ['PIP-200']),
   ] },
   { id: 'M-RPP-204', name: 'RP-HPLC purity, mAb-204 (reduced)', requirements: hplc(40, 2.0, 0.8, 214) },
   { id: 'M-PEP-204', name: 'Peptide map, mAb-204 (RP-HPLC)', requirements: hplc(60, 1.0, 0.3, 214) },
@@ -120,12 +120,12 @@ export function instrumentSpecs(scenario: SampleScenario): InstrumentSpec[] {
   const specs: InstrumentSpec[] = [
     hplcSpec(1, 'DEAAB41732', 'QC Lab 2.14, bench A', -120),
     hplcSpec(2, 'DEAAB41733', 'QC Lab 2.14, bench A', -60),
-    hplcSpec(3, 'DEAAB41811', 'QC Lab 2.14, bench B', -183, 0),
+    hplcSpec(3, 'DEAAB41811', 'QC Lab 2.14, bench B', -183, 181),
     {
       id: 'BAL-1', name: 'BAL-1', model: 'Mettler Toledo XPR205 analytical balance', serial: 'B842016377', location: 'QC Lab 2.10, weighing room', kind: 'balance',
       parameters: [
         P('accuracy_200mg', 'Accuracy at 200 mg', 'mg', [0.2], 0.05, 'g'),
-        P('accuracy_10g', 'Accuracy at 10 g', 'mg', [10], 0.10, 'g'),
+        P('accuracy_10g', 'Accuracy at 10 g', 'mg', [10], chain ? 0.20 : 0.10, 'g'),
         P('accuracy_100g', 'Accuracy at 100 g', 'mg', [100], 0.30, 'g'),
         P('accuracy_200g', 'Accuracy at 200 g', 'mg', [200], 0.50, 'g'),
         P('repeatability', 'Repeatability, 2 x SD at smallest net weight', '%', [], 0.10),

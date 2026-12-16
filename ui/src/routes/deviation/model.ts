@@ -13,11 +13,11 @@ const call = async <T,>(key: string, payload: Record<string, unknown> = {}): Pro
 };
 import { reasonSentence, paramInfo, type ParamInfo } from '../../../../src/report/text';
 import { clock, date, dateTime, signedU, plusMinusU, plainU, span } from '../../../../src/report/format';
-
 export interface DeviationView {
   instrument?: { id: string; name?: string; status?: string; lockReason?: string | null; parameters?: { key: string; label: string; unit: string; setPointUnit?: string }[] };
   failures?: ParameterFailure[];
-  runs?: RunVerdict[];
+  runs?: (RunVerdict & { instrumentId?: string })[];
+  parametersByInstrument?: Record<string, NonNullable<DeviationView['instrument']>['parameters']>;
   people?: Record<string, string>;
   projects?: Record<string, string>;
   methods?: Record<string, string>;
@@ -29,6 +29,7 @@ export interface DeviationView {
 export interface IssueContextAnswer {
   labId: LabId;
   kind?: string;
+  timeZone?: string;
   ownerId?: string;
   projectKey?: string;
   deviation: DeviationFull;
@@ -73,11 +74,17 @@ export function unwrapList(data: unknown): DeviationFull[] {
 /** Merge an `advance` answer into what the page holds, keeping the names `get` brought. */
 export function mergeAdvance(prev: DeviationFull | null, a: AdvanceAnswer): DeviationFull {
   const next = unwrapDeviation(a.deviation) ?? prev;
+  // A decision can be saved in another request while an issue is being created.
+  const latest = new Map(prev?.runs?.map(r => [r.bookingId, r]));
+  const runs = (next?.runs?.length ? next.runs : prev?.runs ?? []).map(r => {
+    const before = latest.get(r.bookingId);
+    return before && before.rowVersion > r.rowVersion ? before : r;
+  });
   return {
     ...(prev ?? next),
     ...next,
     artifacts: a.artifacts?.length ? a.artifacts : next?.artifacts ?? prev?.artifacts ?? [],
-    runs: next?.runs?.length ? next.runs : prev?.runs ?? [],
+    runs,
     view: { ...(prev?.view ?? {}), ...(next?.view ?? {}) },
     warnings: next?.warnings ?? prev?.warnings,
   };
@@ -107,7 +114,7 @@ function titleCase(id: string) {
 
 export interface RunLine {
   run: DeviationRun;
-  detail: RunVerdict | null;
+  detail: (RunVerdict & { instrumentId?: string }) | null;
 }
 
 export function runLines(d: DeviationFull): RunLine[] {
@@ -139,20 +146,27 @@ export const dispositionWord: Record<Disposition, string> = {
 };
 export const dispositionShort: Record<Disposition, string> = { retest: 'Retest', accept: 'Accept', discard: 'Discard' };
 
-function paramFor(d: DeviationFull, key: string): ParamInfo {
-  const p = d.view?.instrument?.parameters?.find((x) => x.key === key);
+export function paramFor(d: DeviationFull, key: string, instrumentId = instrumentName(d)): ParamInfo {
+  const p = (d.view?.parametersByInstrument?.[instrumentId] ?? d.view?.instrument?.parameters)?.find((x) => x.key === key);
   if (p) return paramInfo({ key: p.key, label: p.label, unit: p.unit, setPointUnit: p.setPointUnit, points: [], acceptanceLimit: 0 });
   const f = d.view?.failures?.find((x) => x.parameterKey === key);
   return paramInfo(f ? { key, label: f.label, unit: f.unit, points: [], acceptanceLimit: f.acceptanceLimit } : undefined);
 }
 
 /** The full sentence a QA reviewer could paste (same words as the report). */
-export function reasonText(d: DeviationFull, reasons: Reason[]): string {
-  return reasons.map((r) => reasonSentence(r, paramFor(d, r.parameterKey))).filter(Boolean).join(' ');
+export function reasonText(d: DeviationFull, reasons: Reason[], instrumentId?: string): string {
+  return nb(reasons.map((r) => reasonSentence(r, paramFor(d, r.parameterKey, instrumentId))).filter(Boolean).join(' '));
 }
+
+/** The report's thin space may break a line between a value and its unit; on screen it must not. */
+export const nb = (s: string) => s.replace(/ /g, ' ');
 
 /** The short form for a row: "+1.4 °C at 40 °C, method allows ±1.0 °C". */
 export function reasonShort(d: DeviationFull, r: Reason | undefined): string {
+  return nb(reasonShortRaw(d, r));
+}
+
+function reasonShortRaw(d: DeviationFull, r: Reason | undefined): string {
   if (!r) return '';
   const pi = paramFor(d, r.parameterKey);
   const err = r.error !== undefined ? signedU(r.error, r.unit) : null;
@@ -179,11 +193,11 @@ export function findingLines(d: DeviationFull, tz: string): { point: string; sin
       const at = w.point === null ? '' : ` at ${plainU(w.point, pi.pointUnit)}`;
       const err = w.error === null ? 'failed' : `read ${signedU(w.error, f.unit)}`;
       const start = w.start
-        ? `from ${dateTime(w.start, tz)}${w.startCheckCode ? `, the last ${w.startCheckCode} check that proved it` : w.startEvidenceKind === 'calibration' ? ', the last calibration that proved it' : ''}, to ${dateTime(w.end, tz)} (${span(w.start, w.end)})`
-        : `from the first recorded run to ${dateTime(w.end, tz)}, as no earlier evidence proves it`;
+        ? `from ${shortWhen(w.start, tz)}${w.startCheckCode ? `, the last ${w.startCheckCode} check that proved it` : w.startEvidenceKind === 'calibration' ? ', the last calibration that proved it' : ''}, to ${shortWhen(w.end, tz)} (${span(w.start, w.end)})`
+        : `from the first recorded run to ${shortWhen(w.end, tz)}, as no earlier evidence proves it`;
       out.push({
-        point: `${f.label}${at} ${err}, outside ${plusMinusU(f.acceptanceLimit, f.unit)}`,
-        since: `Runs ${start}`,
+        point: nb(`${f.label}${at} ${err}, outside ${plusMinusU(f.acceptanceLimit, f.unit)}`),
+        since: nb(`Runs ${start}`),
       });
     }
   }
@@ -196,9 +210,9 @@ export function headline(d: DeviationFull, tz: string): string {
   if (!f || !w) return instrumentName(d);
   const pi = paramFor(d, f.parameterKey);
   const at = w.point === null ? '' : ` at ${plainU(w.point, pi.pointUnit)}`;
-  const more = f.failingPoints.length + (d.view?.failures?.length ?? 1) - 2;
+  const more = (d.view?.failures ?? []).reduce((n, x) => n + x.failingPoints.length, 0) - 1;
   void tz;
-  return `${f.label}${at} ${w.error === null ? 'failed' : signedU(w.error, f.unit)}${more > 0 ? ` and ${more} more` : ''}`;
+  return nb(`${f.label}${at} ${w.error === null ? 'failed' : signedU(w.error, f.unit)}${more > 0 ? ` and ${more} more` : ''}`);
 }
 
 export const when = (iso: string, tz: string) => dateTime(iso, tz);
@@ -220,8 +234,8 @@ export function artifactTitle(d: DeviationFull, a: Artifact): string {
   const inst = instrumentName(d);
   switch (a.kind) {
     case 'owner_issue': return personName(d, a.ownerId);
-    case 'jsm_request': return `Repair and recalibration request, ${inst}`;
-    case 'confluence_report': return `Impact assessment ${d.number}, ${inst}`;
+    case 'jsm_request': return `Repair and recalibration`;
+    case 'confluence_report': return `Impact assessment`;
     case 'audit_page': return `Instrument history, ${inst}`;
     default: return 'Reminder';
   }
@@ -242,3 +256,14 @@ export const needsAdvance = (d: DeviationFull | null) =>
   !!d && d.status !== 'closed' && (d.status === 'opening' || (d.artifacts ?? []).some((a) => !isFinished(a)));
 
 export type { AppErrorShape, Result };
+
+export function matchesRun(d: DeviationFull, line: RunLine, query: string) {
+  const {run, detail} = line;
+  const words = [run.bookingId, run.ownerId, personName(d, run.ownerId), run.projectKey, projectName(d, run.projectKey),
+    detail?.instrumentId, detail?.methodId, methodName(d, detail?.methodId), ...(detail?.samples ?? [])].join(' ').toLowerCase();
+  return query.trim().toLowerCase().split(/\s+/).every(word => words.includes(word));
+}
+
+export function displayStatus(d: DeviationFull) {
+  return d.status === 'closed' ? 'Closed' : needsAdvance(d) ? 'Opening' : 'Open';
+}

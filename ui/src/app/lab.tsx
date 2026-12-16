@@ -3,6 +3,7 @@
 // works on 'main' and says what is missing instead of inventing state.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { LabId } from '@domain/types';
+import { useRouter } from './router';
 import { call, type AppErrorShape } from './api';
 
 export interface LabInfo {
@@ -24,7 +25,13 @@ const LabContext = createContext<LabValue | null>(null);
 const KEY = 'benchtrace.lab';
 
 export function LabProvider({ children }: { children: ReactNode }) {
-  const [labId, setLabIdState] = useState<LabId>(() => (localStorage.getItem(KEY) === 'sample' ? 'sample' : 'main'));
+  const {query} = useRouter();
+  const [labId, setLabIdState] = useState<LabId>(() => {
+    const q = query.get('lab');
+    if(q === 'sample' || q === 'main') return q;
+    try { return localStorage.getItem(KEY) === 'sample' ? 'sample' : 'main'; }
+    catch { return 'main'; }
+  });
   const [info, setInfo] = useState<LabInfo | null>(null);
   const [infoError, setInfoError] = useState<AppErrorShape | null>(null);
 
@@ -36,7 +43,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const setLabId = (id: LabId) => {
-    localStorage.setItem(KEY, id);
+    try { localStorage.setItem(KEY, id); } catch { /* restricted iframe */ }
     setLabIdState(id);
   };
   return <LabContext.Provider value={{ labId, setLabId, info, infoError, refresh }}>{children}</LabContext.Provider>;

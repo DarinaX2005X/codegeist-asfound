@@ -144,3 +144,28 @@
     --bt-ease-needle: linear;
   }
 }
+
+:root{
+ --raw-field:#102f33;
+ --raw-field-text:#f2fcf9;
+ --raw-field-text-2:#c2d8d4;
+ --raw-field-signal:#ff805d;
+ --af-mono:Consolas,'Liberation Mono',monospace;
+ --bt-radius-m:6px;
+ --bt-content-max:1420px;
+ --bt-shadow-rest:0 0 0 1px var(--bt-rule);
+ --bt-shadow-lift:0 0 0 1px var(--bt-edge);
+}
+:root:not([data-color-mode='dark']){
+ --raw-bench:#f3f5f2;
+ --raw-paper:#fff;
+ --raw-inset:#e8eeea;
+ --raw-rule:#d2dcd7;
+ --raw-ink:#102f33;
+ --raw-ink-2:#45605e;
+ --raw-ink-3:#738885;
+ --raw-signal:#ef4f26;
+ --raw-signal-ink:#ba3818;
+ --raw-signal-wash:#ffebe4;
+ --bt-action-hover:#23484b;
+}

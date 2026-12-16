@@ -1,0 +1,12 @@
+.bt-ip {container:run-list / inline-size;display:grid;gap:12px;padding:12px;overflow-wrap:anywhere;background:var(--bt-paper)}
+.bt-ip__head {display:grid;gap:8px}
+.bt-ip__id,.bt-ip__progress {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.bt-ip__id {justify-content:space-between;font-family:var(--af-mono)}
+.bt-ip__progress {color:var(--bt-text)}
+.bt-ip__foot {display:grid;gap:6px}
+.bt-ip .bt-dv-run:not([hidden]) {padding-inline:0}
+.bt-ip .bt-dv-run__when .bt-tag {font-family:var(--af-mono)}
+.bt-ip .bt-btn {min-height:44px}
+.bt-ip .bt-dv-choices .bt-btn {font-size:13px}
+.bt-ip__cleared {display:grid;gap:8px}
+

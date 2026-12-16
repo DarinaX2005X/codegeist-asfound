@@ -65,12 +65,12 @@ export interface Column {
 }
 
 /** A table with a header row. Cells are Parts: plain strings are escaped. */
-export function table(columns: Column[], rows: Part[][]): Raw {
+export function table(columns: Column[], rows: Part[][], layout: 'default' | 'wide' | 'full-width' = 'default'): Raw {
   const cell = (tag: 'th' | 'td', inner: Part, align?: 'right' | 'left') =>
     `<${tag}>${align === 'right' ? '<p style="text-align: right;">' : '<p>'}${render(inner)}</p></${tag}>`;
   const head = `<tr>${columns.map((c) => cell('th', c.label, c.align)).join('')}</tr>`;
   const body = rows.map((r) => `<tr>${r.map((c, i) => cell('td', c, columns[i]?.align)).join('')}</tr>`).join('');
-  return raw(`<table data-layout="default"><tbody>${head}${body}</tbody></table>`);
+  return raw(`<table data-layout="${layout}"><tbody>${head}${body}</tbody></table>`);
 }
 
 export const ul = (items: Part[]): Raw => raw(`<ul>${items.map((i) => `<li><p>${render(i)}</p></li>`).join('')}</ul>`);

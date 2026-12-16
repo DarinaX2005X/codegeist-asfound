@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { Button } from '../components/controls';
 
-export type CreatedState = 'created' | 'pending' | 'failed';
+/** 'waiting': queued behind the item being created; no pen, because nothing runs for it yet. */
+export type CreatedState = 'created' | 'pending' | 'waiting' | 'failed';
 
 /**
  * One created thing, read back. `href` opens it outside the Forge iframe (new tab). On failure the
@@ -33,6 +34,8 @@ export function CreatedRow({
           ) : <span className="bt-key">{keyLabel}</span>
         ) : state === 'pending' ? (
           <span className="bt-created__stage bt-label"><span className="bt-btn__pen" aria-hidden="true" />{stage ?? 'Creating'}</span>
+        ) : state === 'waiting' ? (
+          <span className="bt-created__stage bt-label">{stage ?? 'Next'}</span>
         ) : (
           <span className="bt-created__actions">
             {action}

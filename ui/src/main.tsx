@@ -12,6 +12,11 @@ import { App } from './app/App';
 import IssueContext from './issue-context';
 import Macro from './macro';
 
+import {setInvoke} from './app/api';
+if(import.meta.env.DEV && window.self===window.top){
+  setInvoke(async (key,payload)=> (await fetch('/__asfound', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,payload})})).json());
+}
+
 async function moduleKey(): Promise<string> {
   try {
     const { view } = await import('@forge/bridge');

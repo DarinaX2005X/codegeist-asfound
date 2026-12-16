@@ -79,6 +79,7 @@ const rowToEvidence = (r: Row): EvidenceEvent => ({
   id: String(r.id), labId: r.lab_id as LabId, instrumentId: String(r.instrument_id), kind: r.kind as EvidenceEvent['kind'],
   checkCode: (r.check_code as string) ?? undefined, measuredAt: t(r.measured_at), recordedAt: t(r.recorded_at),
   recordedByAccountId: (r.recorded_by_account_id as string) ?? null, outcome: r.outcome as EvidenceEvent['outcome'],
+  usedReferenceIds: r.reference_ids_json ? json<string[]>(r.reference_ids_json) : undefined,
   covers: json(r.covers_json), results: json(r.results_json), certificateRef: (r.certificate_ref as string) ?? undefined, note: (r.note as string) ?? undefined,
 });
 const rowToRun = (r: Row): DeviationRun => ({
@@ -198,13 +199,18 @@ export class SqlStore implements Store {
   async getEvidence(labId: LabId, id: string) { const r = await q('SELECT * FROM evidence_events WHERE lab_id = ? AND id = ?', labId, id); return r[0] ? rowToEvidence(r[0]) : null; }
   async insertEvidence(events: EvidenceEvent[]) {
     await insertMany('evidence_events',
-      ['lab_id', 'id', 'instrument_id', 'kind', 'check_code', 'measured_at', 'recorded_at', 'recorded_by_account_id', 'outcome', 'covers_json', 'results_json', 'certificate_ref', 'note'],
-      events.map((e) => [e.labId, e.id, e.instrumentId, e.kind, e.checkCode ?? null, toSqlTime(e.measuredAt), toSqlTime(e.recordedAt), e.recordedByAccountId, e.outcome, JSON.stringify(e.covers), JSON.stringify(e.results), e.certificateRef ?? null, e.note ?? null]));
+      ['lab_id', 'id', 'instrument_id', 'kind', 'check_code', 'measured_at', 'recorded_at', 'recorded_by_account_id', 'outcome', 'covers_json', 'results_json', 'certificate_ref', 'note', 'reference_ids_json'],
+      events.map((e) => [e.labId, e.id, e.instrumentId, e.kind, e.checkCode ?? null, toSqlTime(e.measuredAt), toSqlTime(e.recordedAt), e.recordedByAccountId, e.outcome, JSON.stringify(e.covers), JSON.stringify(e.results), e.certificateRef ?? null, e.note ?? null, JSON.stringify(e.usedReferenceIds ?? [])]));
   }
 
+  async completeEvidence(labId: LabId, id: string, e: EvidenceEvent) {
+    const updated = await exec("UPDATE evidence_events SET recorded_at=?, recorded_by_account_id=?, outcome=?, covers_json=?, results_json=?, certificate_ref=?, note=?, reference_ids_json=? WHERE lab_id=? AND id=? AND kind='calibration' AND results_json='[]' AND covers_json='[]'",
+      toSqlTime(e.recordedAt), e.recordedByAccountId, e.outcome, JSON.stringify(e.covers), JSON.stringify(e.results), e.certificateRef ?? null, e.note ?? null, JSON.stringify(e.usedReferenceIds ?? []), labId, id);
+    return updated ? this.getEvidence(labId, id) : null;
+  }
   async insertAssessment(a: StoredAssessment) {
     await exec('INSERT INTO assessments (lab_id, id, instrument_id, trigger_event_id, engine_version, input_hash, assessed_at, result_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      a.labId, a.id, a.instrumentId, a.triggerEventId, a.engineVersion, a.inputHash, toSqlTime(a.assessedAt), JSON.stringify(a));
+      a.labId, a.id, a.instrumentId, a.triggerEventId, a.engineVersion, a.inputHash, toSqlTime((a as StoredAssessment & {computedAt?:string}).computedAt ?? a.assessedAt), JSON.stringify(a));
   }
   async getAssessment(labId: LabId, id: string) { const r = await q('SELECT result_json FROM assessments WHERE lab_id = ? AND id = ?', labId, id); return r[0] ? json<StoredAssessment>(r[0].result_json) : null; }
   async latestAssessmentForTrigger(labId: LabId, triggerEventId: string) {

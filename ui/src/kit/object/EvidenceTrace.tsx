@@ -54,7 +54,7 @@ export function EvidenceTrace(props: TraceProps) {
     return () => cancelAnimationFrame(id);
   }, [drawIn, width]);
 
-  const W = Math.max(width, 300);
+  const W = Math.max(width, 200);
   const narrow = W < 640;
   const pad = narrow ? { l: 40, r: 14, t: 52, b: 44 } : { l: 60, r: 24, t: 60, b: 48 };
   const H = height;
@@ -64,7 +64,7 @@ export function EvidenceTrace(props: TraceProps) {
   const plotR = W - pad.r;
   const X = (iso: string) => pad.l + ((t(iso) - x0) / (x1 - x0)) * (plotR - pad.l);
   const err = failing?.error ?? 0;
-  const ymax = Math.max(2.5, Math.ceil((Math.abs(err) + 0.7) * 2) / 2, p.limit * 2.5);
+  const ymax = Math.max(p.limit * 2.5, Math.abs(err)*1.2, 0.000001);
   const plotB = H - pad.b;
   const Y = (v: number) => pad.t + ((ymax - Math.max(-ymax, Math.min(ymax, v))) / (2 * ymax)) * (plotB - pad.t);
 
@@ -73,14 +73,16 @@ export function EvidenceTrace(props: TraceProps) {
   d.setUTCHours(0, 0, 0, 0);
   while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
   for (; d.getTime() <= x1; d.setUTCDate(d.getUTCDate() + 7)) ticks.push(d.toISOString().slice(0, 16));
+  const tickStride = Math.max(1, Math.ceil(ticks.length * 62 / (plotR-pad.l)));
   const yTicks: number[] = [];
-  for (let v = -Math.floor(ymax); v <= Math.floor(ymax); v += 1) yTicks.push(v);
+  const tickStep = Math.max(p.limit,Math.ceil(ymax/(3*p.limit))*p.limit,1e-7);
+  for(let k=-Math.floor(ymax/tickStep);k<=Math.floor(ymax/tickStep);k++) yTicks.push(k*tickStep);
 
   const inRange = (iso: string) => t(iso) >= x0 && t(iso) <= x1;
   const covering = evidence.filter((e) => e.covers.includes(p.tracedPoint)).sort((a, b) => t(a.at) - t(b.at));
   const good = covering.filter((e) => !failing || e.id !== failing.id);
   // the line enters from the left edge if earlier evidence exists
-  const prior = good.filter((e) => !inRange(e.at)).pop();
+  const prior = good.filter((e) => t(e.at)<x0).pop();
   const shown = good.filter((e) => inRange(e.at));
   const solidPts = [...(prior ? [{ x: pad.l, y: Y(prior.error) }] : []), ...shown.map((e) => ({ x: X(e.at), y: Y(e.error) }))];
   const sst = evidence.filter((e) => e.covers.length === 0 && inRange(e.at));
@@ -129,16 +131,17 @@ export function EvidenceTrace(props: TraceProps) {
           {/* axes */}
           {yTicks.map((v) => (
             <text key={v} x={pad.l - 10} y={Y(v) + 4} textAnchor="end" className="bt-trace__axis">
-              {v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(narrow ? 0 : p.decimals)}`}
+              {v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(narrow && p.limit>=1 ? 0 : p.decimals)}`}
             </text>
           ))}
           <text x={pad.l - 10} y={pad.t - 26} textAnchor="end" className="bt-trace__axis">{p.unit}</text>
           {!narrow ? (
-            <text x={pad.l + 8} y={Y(-p.limit) - 8} className="bt-trace__axis">Instrument limit ±{p.limit.toFixed(p.decimals)} {p.unit} at {p.tracedPoint} {p.unit}</text>
+            <text x={pad.l + 8} y={Y(-p.limit) - 8} className="bt-trace__axis">Instrument limit ±{p.limit.toFixed(p.decimals)} {p.unit} at {p.tracedPoint} {p.setPointUnit ?? p.unit}</text>
           ) : null}
           <line x1={pad.l} x2={plotR} y1={plotB} y2={plotB} className="bt-trace__base" />
-          {ticks.map((tk) => (
+          {ticks.filter((_,i)=>i%tickStride===0).map((tk) => (
             <g key={tk}>
+              <line x1={X(tk)} x2={X(tk)} y1={pad.t-12} y2={plotB} stroke="currentColor" opacity=".1" />
               <line x1={X(tk)} x2={X(tk)} y1={plotB} y2={plotB + 6} className="bt-trace__tick" />
               <text x={X(tk)} y={plotB + 24} textAnchor="middle" className="bt-trace__axis">{day(tk)}</text>
             </g>
@@ -169,8 +172,10 @@ export function EvidenceTrace(props: TraceProps) {
                 key={it.run.id}
                 className={`bt-run bt-run--${it.verdict} ${unused ? 'bt-run--unused' : ''} ${it.reasonKind === 'proven' ? 'bt-run--proven' : ''} ${focused ? 'is-focused' : ''}`}
                 style={{ '--d': `${delay}ms` } as CSSProperties}
-                tabIndex={0}
-                role="button"
+                tabIndex={onFocusRun?0:undefined}
+                role={onFocusRun?"button":"img"}
+                onClick={()=>onFocusRun?.(it.run.id)}
+                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onFocusRun?.(it.run.id)}}}
                 aria-label={`${it.run.id}, ${dayTime(it.run.start)}, ${it.run.person}, ${it.method.name}: ${it.verdict}. ${it.reason}`}
                 onMouseEnter={() => onFocusRun?.(it.run.id)}
                 onMouseLeave={() => onFocusRun?.(null)}
@@ -188,7 +193,7 @@ export function EvidenceTrace(props: TraceProps) {
                     {it.error !== null && it.reasonKind !== 'proven' ? <circle cx={x} cy={Y(it.error)} r={narrow ? 3 : 3.75} className="bt-run__dot" /> : null}
                   </>
                 )}
-                {focused ? (
+                {focused && quietNotes ? (
                   <text x={x} y={pad.t - 20} textAnchor="middle" className="bt-trace__note">{it.run.id}</text>
                 ) : null}
               </g>
@@ -200,9 +205,9 @@ export function EvidenceTrace(props: TraceProps) {
           {failing && lastGood ? <line x1={X(lastGood.at)} y1={Y(lastGood.error)} x2={wx1} y2={ey} className="bt-trace__unknown" /> : null}
           {shown.map((e) =>
             e.kind === 'calibration' ? (
-              <rect key={e.id} x={X(e.at) - 4.5} y={Y(e.error) - 4.5} width={9} height={9} className="bt-ev" transform={`rotate(45 ${X(e.at)} ${Y(e.error)})`} />
+              <rect key={e.id} x={X(e.at) - 4.5} y={Y(e.error) - 4.5} width={9} height={9} className={e.pass && Math.abs(e.error)<=p.limit?"bt-ev":"bt-ev bt-ev--fail"} transform={`rotate(45 ${X(e.at)} ${Y(e.error)})`} />
             ) : (
-              <circle key={e.id} cx={X(e.at)} cy={Y(e.error)} r={4.5} className="bt-ev" />
+              <circle key={e.id} cx={X(e.at)} cy={Y(e.error)} r={4.5} className={e.pass && Math.abs(e.error)<=p.limit?"bt-ev":"bt-ev bt-ev--fail"} />
             ),
           )}
           {failing ? <rect x={wx1 - 6.5} y={ey - 6.5} width={13} height={13} className="bt-ev bt-ev--fail" transform={`rotate(45 ${wx1} ${ey})`} /> : null}
@@ -212,12 +217,12 @@ export function EvidenceTrace(props: TraceProps) {
             <g>
               <line x1={wx0} x2={wx0} y1={pad.t - 40} y2={plotB} className="bt-trace__edge" />
               <line x1={wx1} x2={wx1} y1={pad.t - 40} y2={plotB} className="bt-trace__edge bt-trace__edge--fail" />
-              {!narrow && !quietNotes ? (
+              {!narrow && !quietNotes && wx0>202 && ww>212 ? (
                 <>
-                  <text x={wx0 - 8} y={pad.t - 36} textAnchor="end" className="bt-trace__note">Last good: {lastGood.title.toLowerCase()}</text>
+                  <text x={wx0 - 8} y={pad.t - 36} textAnchor="end" className="bt-trace__note">Last good {lastGood.kind}</text>
                   <text x={wx0 - 8} y={pad.t - 19} textAnchor="end" className="bt-trace__note bt-trace__note--quiet">{dayTime(lastGood.at)}</text>
-                  <text x={wx0 + 8} y={pad.t - 36} className="bt-trace__note bt-trace__note--signal">{windows ? `${p.tracedPoint} ${p.unit} window` : 'Suspect window'}, {days(lastGood.at, failing.at)} days</text>
-                  <text x={wx0 + 8} y={pad.t - 19} className="bt-trace__note bt-trace__note--quiet">to the failed calibration, {day(failing.at)} {clock(failing.at)}</text>
+                  <text x={wx0 + 8} y={pad.t - 36} className="bt-trace__note bt-trace__note--signal">{windows ? `${p.tracedPoint} ${p.setPointUnit ?? p.unit} window` : 'Suspect window'}, {days(lastGood.at, failing.at)} days</text>
+                  <text x={wx0 + 8} y={pad.t - 19} className="bt-trace__note bt-trace__note--quiet">Measured {day(failing.at)}, {clock(failing.at)}</text>
                 </>
               ) : (
                 <>
@@ -225,7 +230,7 @@ export function EvidenceTrace(props: TraceProps) {
                   <text x={wx1 - 6} y={pad.t - 30} textAnchor="end" className="bt-trace__note bt-trace__note--signal">{day(failing.at)}</text>
                 </>
               )}
-              {!narrow ? <text x={wx1 + 12} y={ey + 6} className="bt-trace__found">{fmt(err, p)}</text> : null}
+              {!narrow && W-wx1>100 ? <text x={wx1 + 12} y={ey + 6} className="bt-trace__found">{fmt(err, p)}</text> : null}
             </g>
           ) : null}
           <line x1={X(now)} x2={X(now)} y1={pad.t - 12} y2={plotB} className="bt-trace__now" />
@@ -242,12 +247,12 @@ export function EvidenceTrace(props: TraceProps) {
                 const bx0 = Math.max(pad.l, raw0);
                 const bx1 = X(w.to.at);
                 const value = fmt(w.error, p);
-                const since = `${w.from.title.toLowerCase()}, ${day(w.from.at)}`;
-                const text = narrow ? value : w.failed ? `${value}, since the ${since}` : `${value}, within the limit`;
-                const inside = off || bx1 - bx0 > 280;
+                const since = `${w.from.kind} on ${day(w.from.at)}`;
+                const text = narrow ? value : w.failed ? `${value} from ${since}` : `${value} within limit`;
+                const inside = off || bx1 - bx0 > (narrow ? 96 : 246);
                 return (
                   <g key={w.point} className={`bt-points__row ${w.failed ? 'is-open' : ''}`}>
-                    <text x={pad.l - 10} y={y + 17} textAnchor="end" className="bt-points__pt">{w.point} {p.unit}</text>
+                    <text x={pad.l - 10} y={y + 17} textAnchor="end" className="bt-points__pt">{w.point} {p.setPointUnit ?? p.unit}</text>
                     <rect x={bx0} y={y + 3} width={Math.max(2, bx1 - bx0)} height={20} rx={2} className="bt-points__bar" />
                     {off ? <path d={`M${pad.l + 7} ${y + 7} L${pad.l + 2} ${y + 13} L${pad.l + 7} ${y + 19}`} className="bt-points__off" /> : null}
                     <text x={inside ? bx0 + (off ? 14 : 8) : bx0 - 8} y={y + 17} textAnchor={inside ? 'start' : 'end'} className="bt-points__txt">

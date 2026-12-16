@@ -128,7 +128,7 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
   }
   const checkRecord = (inst: string, code: string, day: number, at: string | number, results: PointResult[], id: string, note?: string) => {
     const c = specs.get(inst)!.checks.find((x) => x.code === code)!;
-    return ev({ id, inst, kind: 'check', code, day, at, covers: c.covers, results, note });
+    return ev({ id, inst, kind: 'check', code, day, at, covers: c.covers.filter(cv=>!results.length || results.some(r=>r.parameterKey===cv.parameterKey)), results, note });
   };
 
   // =====================================================================
@@ -145,7 +145,6 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
       prev = d;
     }
   }
-  const std = (n: number) => n; // keeps the tables below readable
   interface RunRow { id: string; off: number; from: string; to: string; owner: string; project: string; method: string; samples: string[]; extra?: Partial<BookingSpec> }
   const stab = (cond: string, m: number, n = 6) => seq(`STB-L117-2312-${cond}-M${pad(m)}-`, 1, n);
   const runs: RunRow[] = [
@@ -190,7 +189,7 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
   const fillerDays = rng.shuffle(candidates).slice(0, 81).sort((a, b) => a - b);
   const mix = rng.shuffle([...Array(32).fill('M-RPA-117'), ...Array(18).fill('M-SEC-204'), ...Array(14).fill('M-RPP-204'), ...Array(17).fill('M-BNOH-301')] as string[]);
   const dur: Record<string, [number, number]> = { 'M-RPA-117': [270, 450], 'M-SEC-204': [180, 240], 'M-RPP-204': [240, 300], 'M-BNOH-301': [150, 180] };
-  let relRpa = 1, relSec = 1, rppN = 1, bnN = 1, ttN = 13, stabN = 0;
+  let relRpa = 1, relSec = 1, rppN = 1, bnN = 1, ttN = 101, stabN = 0;
   const conds = ['25C60', '40C75', '5C'];
   fillerDays.forEach((day, i) => {
     const method = mix[i];
@@ -200,9 +199,9 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
     let owner: string, project: string, samples: string[];
     if (method === 'M-RPA-117') {
       const pick = rng.int(0, 2);
-      if (pick === 0) { owner = 'priya'; project = 'STAB'; samples = stab(conds[stabN++ % 3].replace('C', 'C'), 3 + (stabN % 3) * 3); samples = samples.map((s) => s.replace('2312', '2306')); }
+      if (pick === 0) { owner = 'priya'; project = 'STAB'; samples = stab(conds[stabN % 3], 3 + (stabN % 3) * 3).map((x) => x.replace('2312', '2306')); stabN++; }
       else if (pick === 1) { owner = 'daniel'; project = 'REL'; samples = seq('REL-L117-2405-', relRpa, relRpa + 3, 3); relRpa += 4; }
-      else { owner = 'lukas'; project = 'TT'; samples = seq('TT204-CMO1-PV-', ttN, ttN + 5); ttN += 6; samples = samples.map((s) => `${s}H`); }
+      else { owner = 'lukas'; project = 'TT'; samples = seq('TT204-CMO1-PV-', ttN, ttN + 5); ttN += 6; }
     } else if (method === 'M-SEC-204') { owner = 'daniel'; project = 'REL'; samples = seq('REL-DS204-2405-', relSec, relSec + 3, 3); relSec += 4; }
     else if (method === 'M-RPP-204') { owner = rng.float() < 0.5 ? 'maya' : 'aiko'; project = 'PD'; samples = seq('PD204-PC-U06-S', rppN, rppN + 3); rppN += 4; }
     else { owner = 'lukas'; project = 'REL'; samples = seq('REL-FB301-2405-', bnN, bnN + 2, 3); bnN += 3; }
@@ -217,22 +216,13 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
   const ovenWeekly: { day: number; err: number }[] = [{ day: group[-9], err: 0.3 }];
   for (let off = -16; off >= -177; off -= 7) ovenWeekly.push({ day: clock.workDay(off), err: round(0.1 + 0.25 * rng.float(), 2) });
   ovenWeekly.forEach((w, i) => checkRecord('HPLC-3', 'OVEN-WK', w.day, '11:30', [{ parameterKey: 'column_oven_temp', point: 40, asFoundError: w.err }], `ev-hplc3-oven-wk-${pad(dayOff(w.day) * -1, 3)}`));
-  const sstDays = new Map<number, number>();
-  for (const b of bookings.filter((x) => x.instrumentId === 'HPLC-3' && x.status !== 'cancelled' && x.id !== 'F01')) {
-    const day = Math.floor(Date.parse(b.start) / 86_400_000 + (Date.parse(b.start) < 0 ? 0 : 0)); // placeholder, replaced below
-    void day;
-  }
   // system suitability: one record an hour before the first run of each run day
-  const hplc3ByDay = new Map<number, number>();
-  const bookingDays = new Map<string, number>();
-  // recompute days from the specs we created: walk the bookings in creation order via their ids
   const dayOf = (b: Booking) => { const ymd = b.start.slice(0, 10); return Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)) / 86_400_000; };
   const startMinutes = (b: Booking) => hm(b.start.slice(11, 16));
-  void sstDays; void bookingDays;
-  for (const b of bookings.filter((x) => x.instrumentId === 'HPLC-3' && x.status !== 'cancelled' && x.status !== 'booked' || (x.instrumentId === 'HPLC-3' && x.id === 'R15'))) {
+  const hplc3ByDay = new Map<number, number>();
+  for (const b of bookings.filter((x) => x.instrumentId === 'HPLC-3' && x.status !== 'cancelled' && x.id !== 'F01')) {
     const d = dayOf(b);
-    const m = startMinutes(b);
-    hplc3ByDay.set(d, Math.min(hplc3ByDay.get(d) ?? 1e9, m));
+    hplc3ByDay.set(d, Math.min(hplc3ByDay.get(d) ?? 1e9, startMinutes(b)));
   }
   for (const [d, first] of hplc3ByDay) {
     checkRecord('HPLC-3', 'SST', d, Math.max(first - 60, 330), [], `ev-hplc3-sst-${clock.ymd(d)}`, 'Flow, retention time, resolution and injection precision within limits.');
@@ -344,9 +334,10 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
     const lastGood = clock.prevWeekday(firstQuestioned);
     const lastQuestioned = clock.weekdayOnOrBefore(T - 2);
     const d10 = (d: number, questioned: boolean) => {
-      const reading = round(-0.08 + 0.2 * rng.float(), 2);
+      const raw = round(-0.08 + 0.2 * rng.float(), 2);
+      const reading = d === firstQuestioned || d === lastQuestioned ? 0.11 : raw;
       const e = ev({ id: `EV-BAL1-D10-T${dayOff(d)}`, inst: 'BAL-1', kind: 'check', code: 'BAL-DAILY', day: d, at: '07:50', covers: [{ parameterKey: 'accuracy_10g', points: [10] }],
-        results: [], note: `10 g check weight W-010: reading ${reading >= 0 ? '+' : ''}${reading.toFixed(2)} mg, limit ±0.20 mg.` });
+        results: [{ parameterKey: 'accuracy_10g', point: 10, asFoundError: reading }], note: `10 g check weight W-010: reading ${reading >= 0 ? '+' : ''}${reading.toFixed(2)} mg, limit ±0.20 mg.` });
       chainMeta[e.id] = { subject: 'BAL-1', usedReferenceIds: ['W-010'], independent: false, state: questioned ? 'questioned' : 'valid' };
     };
     d10(lastGood, false);
@@ -360,7 +351,7 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
       chainMeta[e.id] = { subject: 'W-010', usedReferenceIds: refs, independent: true, state: 'valid' };
     };
     w0('EV-W010-C1', 'calibration', clock.workDay(-362), '08:00', 0.02, ['PROV-MASS-1']);
-    w0('EV-W010-IC1', 'check', clock.workDay(-37), '11:00', 0.03, ['REF-10'], 'WT-INTERCOMP');
+    w0('EV-W010-IC1', 'check', lastGood, '11:00', 0.03, ['REF-10'], 'WT-INTERCOMP');
     w0('ev-w010-ic-79', 'check', clock.workDay(-79), '11:00', 0.02, ['REF-10'], 'WT-INTERCOMP');
     // the new certificate: as-found measured T-2 14:00, recorded T 09:15; the user records it, its values travel as data
     ev({ id: 'ev-w010-cert-pending', inst: 'W-010', kind: 'calibration', day: T - 2, at: '14:00', outcome: 'pass', covers: [], results: [],
@@ -514,7 +505,6 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
   const assessedAt = clock.iso(clock.workDay(-159), hm('10:00'));
   const raw = assessImpact({ instrument: incSpec, trigger, evidence: incEvidence, bookings: bookings.filter((b) => b.instrumentId === 'INC-ST-1'), methods, assessedAt });
   const assessment: StoredAssessment = { ...raw, id: 'asm-dev-001', labId: S };
-  const affected = raw.runs.filter((r) => r.verdict === 'affected');
   const justification = 'Shelf 3 error +1.3 °C. The plate sat on shelf 1 (+0.2 °C at the same mapping), so the incubation stayed inside ±1.0 °C.';
   const decide = (i: number): Pick<DeviationRun, 'disposition' | 'justification'> =>
     i < 3 ? { disposition: 'accept', justification } : i < 5 ? { disposition: 'retest', justification: '' } : { disposition: 'discard', justification: '' };
@@ -527,14 +517,17 @@ export function buildSampleLab(nowInput: Date | string | number, scenario: Sampl
       decidedBy: null, decidedAt: a.disposition ? clock.iso(clock.workDay(-155 + (k % 3)), hm('11:00')) : null, rowVersion: 1,
     };
   });
-  void affected;
   const dev001: Deviation = {
     id: 'dev-001', labId: S, number: 'DEV-001', instrumentId: 'INC-ST-1', triggerEventId: trigger.id, assessmentId: assessment.id, status: 'closed',
     openedBy: null, openedAt: clock.iso(clock.workDay(-159), hm('10:30')), closedAt: clock.iso(clock.workDay(-150), hm('16:00')), closedBy: null,
     runs: devRuns, artifacts: [], rowVersion: 1,
   };
 
-  void std;
+  // reference usage travels on the records themselves (the chain engine reads usedReferenceIds)
+  for (const e of evidence) {
+    const m = chainMeta[e.id];
+    if (m) (e as EvidenceEvent & { usedReferenceIds?: string[] }).usedReferenceIds = [...m.usedReferenceIds];
+  }
   evidence.sort((a, b) => Date.parse(a.measuredAt) - Date.parse(b.measuredAt) || (a.id < b.id ? -1 : 1));
   bookings.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || (a.id < b.id ? -1 : 1));
 
