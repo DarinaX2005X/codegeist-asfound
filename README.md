@@ -84,7 +84,7 @@ If a step fails, inspect the linked work and the destination permissions. Retry 
 | [Server assessment](src/services/evidence/assess.ts) | Recompute with stored data. Hash inputs, including downstream evidence and runs, so a stale assessment can be detected before a deviation opens. |
 | [Deviation work](src/services/deviation) | Save the affected run snapshot, lock instruments, track each delivery and version-check decisions. |
 | [SQL store](src/store/sql-store.ts) | Persist lab-scoped data, evidence, assessments, decisions, linked work and reminder records in Forge SQL. |
-| [Lab desk](src/rovo) | Rovo interprets the request. Seven tools shared with the MCP module check status and due dates, book an instrument, report a result, show or compare impact, open a deviation and record a decision. Writes require a named lab. The same deterministic services calculate impact. |
+| [Lab desk](src/rovo) | Rovo interprets the request. Seven Rovo actions check status and due dates, book an instrument, report a result, show or compare impact, open a deviation and record a decision. Writes require a named lab. The external MCP server exposes only three read-only tools, `instrument-status`, `whats-due` and `show-impact`. Both paths use the same impact calculation. |
 
 ```powershell
 npm run typecheck

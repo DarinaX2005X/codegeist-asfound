@@ -329,11 +329,7 @@ modules:
       tools:
         - instrument-status
         - whats-due
-        - book-instrument
-        - report-result
         - show-impact
-        - open-deviation
-        - record-disposition
 
   scheduledTrigger:
     - key: due-sweep

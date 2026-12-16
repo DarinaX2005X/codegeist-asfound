@@ -1,4 +1,4 @@
-// Seven Forge actions shared by Lab desk and the Asfound MCP module.
+// Lab desk offers all seven actions. The MCP module exposes the three reads only.
 import { action, instrumentOf, parameterOf, match, number, text, type Payload, type Session } from './context';
 import { AppError } from '../domain/result';
 import { createBooking, nextFreeSlot, parseInstant } from '../services/booking/bookings';
