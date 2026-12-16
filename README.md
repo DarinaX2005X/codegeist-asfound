@@ -9,7 +9,9 @@
 
 *In this synthetic example, R03 and R10 allow ±2.0 °C. Select the image for the full certificate view.*
 
-[Follow a failed calibration through retest](docs/demo.mp4) · MP4, 66 seconds, local sample with simulated integrations.
+[Follow a failed calibration through retest](docs/demo.mp4) · 77 s · [Devpost gallery](docs/gallery)
+
+In the sample lab on a Forge development installation, we saved +1.4 °C for HPLC-3 at 40 °C. An authenticated external client used `show-impact_development` with +2.2 °C to identify R03 and R10. All three externally listed tools were read-only. No external issues were created in this test.
 
 ## Try locally
 
