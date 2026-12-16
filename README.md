@@ -9,6 +9,8 @@
 
 *In this synthetic example, R03 and R10 allow ±2.0 °C. Select the image for the full certificate view.*
 
+[Follow a failed calibration through retest](docs/demo.mp4) · MP4, 66 seconds, local sample with simulated integrations.
+
 ## Try locally
 
 Use Node.js 22 and npm in the repository root.
