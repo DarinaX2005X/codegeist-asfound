@@ -77,7 +77,7 @@ export type Interval = { start: string; end: string };
 export function opening(date: string, runs: Run[], from: string, duration: number, now: string): Interval | undefined {
   if (!from || date < now.slice(0, 10)) return;
   let start = date + 'T' + from;
-  if (start < now) start = plus(now, 5 - (Number(now.slice(-2)) % 5));
+  if (start <= now) start = plus(now, 5 - (Number(now.slice(-2)) % 5));
   for (const r of runs) {
     if (r.localEnd <= start) continue;
     if (r.localStart >= plus(start, duration)) break;

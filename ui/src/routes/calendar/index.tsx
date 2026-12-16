@@ -32,7 +32,10 @@ export default function Calendar({ query }: ScreenProps) {
   const { navigate } = useRouter();
   const [view, setView] = useState('Day');
   const [filter, setFilter] = useState(query.get('instrument') ?? '');
-  const [focus, setFocus] = useState('');
+  const [focus, setFocus] = useState(()=>{
+    const requested=query.get('date') || '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(requested) && Number.isFinite(Date.parse(requested)) && shift(requested,0)===requested?requested:'';
+  });
   const [retry, setRetry] = useState(0);
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState('');

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Artifact, Lab, LabSettings } from '@domain/types';
-import { Button, Checkbox, Field } from '../../kit/components/controls';
+import { Button, Checkbox, Field, Select } from '../../kit/components/controls';
 import { Notice, Skeleton } from '../../kit/components/display';
 import { Icon } from '../../kit/components/Icon';
 import { Dialog } from '../../kit/components/overlay';
@@ -158,20 +158,21 @@ function Destinations({ site, pending, onSave, reload, saved, clearSaved }: {
     const suggestion = options?.suggested[field];
     const unusable = list.filter(o=>!o.usable);
     return <div className="bt-field">
-      <label className="bt-field__label" htmlFor={field}>{label}</label>
-      <div className="af-choice"><select id={field} className="bt-field__box" disabled={loading || !depends || !options || !!options.problems[group]} value={selected}
-        onChange={e=>{
-          const value = e.target.value;
+      <Select id={field} label={label} disabled={loading || !depends || !options || !!options.problems[group]} value={selected}
+        options={[
+          {value:'',label:loading ? 'Loading…' : depends && !list.length ? 'None available' : 'None selected'},
+          ...(selected && !list.some(o=>o.id===selected)?[{value:selected,label:selected+' (saved)'}]:[]),
+          ...list.map(o=>({value:o.id,label:(o.key?o.key+' / ':'')+o.name,
+            detail:!o.usable?o.reason:o.id===suggestion?'Suggested':undefined,disabled:!o.usable}))
+        ]}
+        onChange={value=>{
+          clearSaved();
           setDraft({ ...draft, [field]:value,
             ...(field === 'jiraProjectId' ? { issueTypeId:'', jiraProjectKey:'' } : {}),
             ...(field === 'serviceDeskId' ? { requestTypeId:'', serviceDeskProjectKey:'' } : {}),
             ...(field === 'confluenceSpaceId' ? { confluenceSpaceKey:'', auditParentPageId:'' } : {}) });
           setError('');
-        }}>
-        <option value="">{loading ? 'Loading…' : depends && !list.length ? 'None available' : 'None selected'}</option>
-        {!!selected && !list.some(o=>o.id===selected) && <option value={selected}>{selected} (saved)</option>}
-        {list.map(o=><option key={o.id} value={o.id} disabled={!o.usable}>{o.key ? o.key + ' / ' : ''}{o.name}{o.id===suggestion?' (suggested)':''}</option>)}
-      </select><Icon name="chevron" size={16}/></div>
+        }}/>
       {options?.problems[group] && <span className="bt-label">{options.problems[group]}</span>}
       {!!unusable.length && <details className="bt-label"><summary>Unavailable choices ({unusable.length})</summary>
         {unusable.map(o=><p key={o.id}><strong>{o.name}</strong> {o.reason}</p>)}</details>}

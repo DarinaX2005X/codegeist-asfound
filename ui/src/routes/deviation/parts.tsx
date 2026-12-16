@@ -91,8 +91,8 @@ const dispIcon: Record<Disposition, IconName> = { retest: 'undo', accept: 'check
 interface Conflict { current: DeviationRun; name: string; wanted: Disposition; justification: string }
 
 export function RunDecision({
-  d, labId, tz, run, readOnly, onSaved,
-}: { d: DeviationFull; labId: LabId; tz: string; run: DeviationRun; readOnly: boolean; onSaved: (run: DeviationRun) => void }) {
+  d, labId, tz, run, readOnly, onSaved, retest,
+}: { d: DeviationFull; labId: LabId; tz: string; run: DeviationRun; readOnly: boolean; retest?:ReactNode; onSaved: (run: DeviationRun) => void }) {
   const [mode, setMode] = useState<'view' | 'choose' | Disposition>('view');
   const inputId = useId();
   const [text, setText] = useState(run.justification ?? '');
@@ -173,7 +173,7 @@ export function RunDecision({
           {who ? `${who}` : 'Recorded'}{run.decidedAt ? `, ${shortWhen(run.decidedAt, tz)}` : ''}
         </p>
         {!readOnly ? (
-          <span className="bt-dv-actions"><Button variant="quiet" onClick={() => { setMode('choose'); setText(run.justification ?? ''); }}>Change</Button></span>
+          <span className="bt-dv-actions">{retest}<Button variant="quiet" onClick={() => { setMode('choose'); setText(run.justification ?? ''); }}>Change</Button></span>
         ) : null}
       </div>
     );
@@ -211,7 +211,7 @@ export function RunDecision({
           ) : (
             <p className="bt-body">{chosen === 'discard'
               ? `Exclude the result for ${run.bookingId} from use? The original record stays in the log.`
-              : `Mark ${run.bookingId} for a repeat test? A new booking will still be needed.`}</p>
+              : `Mark ${run.bookingId} for a repeat test? Book a slot separately.`}</p>
           )}
           <span className="bt-dv-actions">
             <Button variant="primary" type="submit" disabled={!!pending} pending={!!pending} pendingLabel="Recording">
@@ -223,6 +223,7 @@ export function RunDecision({
       ) : mode === 'choose' ? (
         <span className="bt-dv-actions"><Button variant="quiet" onClick={() => setMode('view')}>{decided?'Keep '+dispositionShort[decided]:'Cancel'}</Button></span>
       ) : null}
+      {decided==='retest' && chosen && chosen!=='retest' && <p className="bt-label">Changing this decision leaves any retest bookings in place.</p>}
       {error && <p className="bt-label bt-signal-text" role="alert">{error.message}</p>}
     </div>
   );

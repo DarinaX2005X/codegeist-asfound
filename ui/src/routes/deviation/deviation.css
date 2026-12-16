@@ -170,3 +170,64 @@
  .af-context .bt-dv-point{flex-wrap:wrap}
  .bt-dv-run__decide>.af-decide{width:100%}
 }
+.bt-dv .bt-dv-evidence{grid-template-columns:auto minmax(0,1fr) auto auto;gap:20px;padding:14px 20px;border-color:var(--bt-field);background:linear-gradient(160deg,#14393b,#08272b)}
+.bt-dv-evidence .bt-dv-instrument{border-color:#426363}
+.bt-dv-evidence .bt-btn{background:transparent;color:var(--bt-field-text)}
+.bt-dv-evidence .bt-btn:hover{background:#ffffff18}
+.af-run-strip{display:flex;align-items:stretch;gap:5px;overflow:auto;scrollbar-width:thin}
+.af-run-strip button{display:flex;flex-direction:column-reverse;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;border:1px solid transparent;border-radius:6px;color:var(--bt-field-text-2);cursor:pointer;background:transparent;outline-offset:-2px}
+.af-run-strip button:hover,.af-run-strip button[aria-pressed=true]{background:#bde5da13;border-color:#cde8e530;color:var(--bt-field-text)}
+.af-run-strip button:hover{border-color:#bde5da90}
+.af-run-strip button span{font:14px var(--af-mono);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.af-run-strip i{display:flex;align-items:center;justify-content:center;width:18px;height:17px;border-radius:3px;background:linear-gradient(#ff956c,#f06538);box-shadow:0 0 10px #ff70412e}
+.af-run-strip [data-done=true] i{background:#9de3d2;color:#0c2b2d}
+.bt-dv .af-context summary{font-size:14px;font-weight:500}
+.bt-dv .af-context[open]{grid-column:1/-1;grid-row:2}
+.bt-dv-evidence .bt-btn{grid-column:-2}
+.af-context[open] .bt-dv-point{--bt-inset:#1d4549;--bt-edge:#91a9aa}
+.bt-dv .bt-dv-detail summary:before{display:none}
+.bt-dv .bt-dv-owner[data-current=true]{box-shadow:inset 3px 0 var(--bt-text)}
+.bt-dv .bt-dv-owner-button[aria-pressed=true] strong:before{display:none}
+.bt-dv-action .bt-btn>svg{transform:rotate(-90deg)}
+.bt-dv .bt-dv-action .bt-strong{font-size:20px}
+.bt-dv .bt-dv-choices .bt-btn{font-size:13px}
+.bt-dv .bt-dv-ledger-head{padding-block:14px}
+.bt-dv .bt-dv-reason{font-size:14px;color:var(--bt-text-2);background:var(--bt-inset)}
+.bt-dv .bt-dv-reason span{color:var(--bt-text)}
+.bt-dv .bt-dv-run:has(.bt-dv-choices){box-shadow:inset 3px 0 var(--bt-signal);background:var(--bt-paper)}
+.bt-dv .af-decision-ticks>span,.bt-ip .af-decision-ticks>span,.bt-dl .af-decision-ticks>span{border-radius:2px;width:11px;height:11px}
+.bt-dv .af-decision-ticks>[data-state=open],.bt-ip .af-decision-ticks>[data-state=open],.bt-dl .af-decision-ticks>[data-state=open]{background:var(--bt-signal)}
+.bt-dv .bt-dv-decided{font-size:16px}
+.af-repeat-options,.af-repeat-spec{display:grid;gap:8px}
+.af-repeat-spec{background:var(--bt-field);color:var(--bt-field-text);padding:16px 18px;border-radius:8px}
+.af-repeat-spec details{font-size:14px;color:var(--bt-field-text-2);overflow-wrap:anywhere}
+.af-repeat-spec summary{cursor:pointer}
+.af-repeat-options button{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;background:var(--bt-paper);border:1px solid var(--bt-rule);border-radius:8px;padding:12px 14px;cursor:pointer}
+.af-repeat-options button span:last-child{margin-left:auto}
+.af-repeat-options button:hover{border-color:var(--bt-edge)}
+.af-repeat-options [aria-pressed=true]{background:var(--bt-inset);border-color:var(--bt-text)}
+@media(max-width:1060px){
+ .bt-dv .bt-dv-evidence{grid-template-columns:auto 1fr auto;gap:12px}
+ .bt-dv .af-run-strip{grid-column:1/-1;grid-row:2}
+ .bt-dv .af-context[open]{grid-row:3}
+}
+@media(max-width:850px){
+ .bt-dv .bt-dv-action .bt-strong{font-size:16px}
+ .bt-dv .bt-dv-evidence{grid-template-columns:1fr auto;gap:8px;padding:14px}
+ .bt-dv .af-context{grid-row:3}
+ .bt-dv .bt-dv-action .bt-btn{flex:none;padding:0 10px;font-size:13px}
+ .af-run-strip{gap:2px}
+ .af-run-strip button{padding:4px}
+ .af-run-strip button span{font-size:12px}
+}
+.af-repeat-spec summary{list-style:none}
+.af-repeat-spec summary:before{content:"+";display:inline-block;width:18px}
+.af-repeat-spec details[open] summary:before{content:"−"}
+.af-repeat-spec details p{margin-top:6px}
+.af-repeat-options button[aria-pressed=true]{box-shadow:inset 3px 0 var(--bt-text)}
+@media(max-width:500px){
+ .af-repeat-options button span:last-child{width:100%;margin-left:0}
+ .bt-dv .bt-dv-head .bt-title{font-size:28px}
+ .bt-dv .bt-dv-instrument{gap:8px}
+ .bt-dv .bt-dv-evidence .bt-btn{padding-inline:7px;gap:4px;font-size:13px}
+}

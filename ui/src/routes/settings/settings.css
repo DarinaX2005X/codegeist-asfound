@@ -13,10 +13,6 @@
 .af-settings__local {grid-template-columns:repeat(2,minmax(0,1fr))}
 .af-settings__schedule {grid-template-columns:minmax(0,1fr) 174px;gap:24px;padding-top:6px}
 .af-settings__report .bt-field {grid-column:span 2}
-.af-settings__sheet select {width:100%;padding-inline:10px 28px;text-overflow:ellipsis;appearance:none;cursor:pointer;font-size:14px;border-color:var(--bt-rule)}
-.af-settings__sheet select:disabled {opacity:.75;cursor:default}
-.af-choice {position:relative}
-.af-choice svg{position:absolute;right:10px;top:10px;pointer-events:none}
 .af-settings__sheet summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .af-settings__sheet details p {margin-top:8px}
 .af-settings__steps {display:grid;gap:8px}
@@ -51,3 +47,26 @@
 
 .af-settings__sheet .af-schedule{border-top:1px solid var(--bt-rule);padding-top:18px}
 .af-settings__sheet .af-schedule summary{text-decoration:none}
+.af-settings__sheet:first-child>section:first-child{background:var(--bt-field);color:var(--bt-field-text);border-radius:11px 11px 0 0;padding-block:24px;gap:6px}
+.af-settings__sheet:first-child>section:first-child .bt-quiet{color:var(--bt-field-text-2)}
+.af-settings__sheet:first-child>section:first-child .bt-btn--primary{background:var(--bt-field-text);color:var(--bt-field);margin-block:6px}
+.af-settings__sheet:first-child>section:first-child .bt-label{color:var(--bt-field-text-2)}
+.af-shell .af-settings__pair{padding:20px 0}
+.af-shell .af-settings__pair:first-child{border-top:none}
+.af-shell .af-settings__pair .bt-field__label{font-weight:500}
+.af-shell .af-settings__columns aside section{gap:12px}
+.af-shell .af-settings__columns aside .bt-heading{font-size:19px;line-height:24px}
+.af-shell .af-lab-id{margin:0;font-weight:600}
+.af-shell .af-lab-id strong{color:var(--bt-text);font:500 13px var(--bt-font)}
+.af-shell .af-lab-id strong:before{content:"";display:inline-block;background:var(--bt-text);border-radius:50%;width:7px;height:7px;margin:0 6px 1px}
+.af-shell .af-schedule[open] .af-settings__local{padding-top:20px}
+.af-shell .af-settings__sheet .bt-check{margin-top:6px}
+.af-shell .af-route{font-size:15px}
+.af-shell .af-route svg{flex-shrink:0}
+.af-shell .af-route span{font-size:13px}
+.af-shell .af-settings__report>.bt-field{grid-column:span 2}
+@container af-settings (max-width:650px){
+ .af-shell .af-settings__report>.bt-field{grid-column:auto}
+ .af-shell .af-settings__pair{padding:16px 0}
+ .af-shell .af-settings__sheet:first-child>section:first-child{padding-block:16px}
+}

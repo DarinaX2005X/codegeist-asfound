@@ -169,3 +169,19 @@
  --raw-signal-wash:#ffebe4;
  --bt-action-hover:#23484b;
 }
+
+:root {
+ --bt-radius-s:7px;
+ --bt-radius-m:12px;
+ --bt-control-h:39px;
+ --bt-control-h-l:46px;
+ --bt-content-max:1392px;
+}
+:root:not([data-color-mode='dark']){
+ --raw-bench:#edf1f0;
+ --raw-inset:#e6ecea;
+ --raw-rule:#ced9d6;
+ --raw-ink:#102f32;
+ --raw-ink-2:#465f5e;
+ --raw-field:#0d3033;
+}

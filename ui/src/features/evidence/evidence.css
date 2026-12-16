@@ -178,3 +178,64 @@
  .af-console .af-expand,.af-console .af-refs{display:inline-block;margin:0}
  .af-foot{gap:12px;padding:12px 0}
 }
+
+.af-shell .af-finding{margin-top:0}
+.af-shell .af-finding summary{font-size:14px}
+.af-shell .af-console .bt-impact__fields{padding:22px 26px 20px 18px;max-height:620px}
+.af-shell .af-console .bt-cert__row{margin-block:24px}
+.af-shell .af-console .bt-cert__param .bt-strong{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.af-shell .af-console .bt-cert__param .bt-label{margin-top:3px}
+.af-shell .af-console .af-reading-point .bt-field__box{height:42px;box-shadow:inset 0 1px 3px #032d3012}
+.af-shell .af-console .af-reading-point:not(:has(.is-over)) .bt-field__box{background:var(--bt-paper);border-color:var(--bt-edge)}
+.af-shell .af-console .af-reading-point .bt-field__box:focus-within{box-shadow:0 0 0 2px var(--bt-focus)}
+.af-shell .af-console .af-reading-point .bt-field__box input{font-size:20px}
+.af-shell .af-console .bt-cert__sidebar>.bt-seg{box-shadow:inset 0 1px 3px #0d2c3029;padding:3px}
+.af-shell .af-console .bt-cert__sidebar>.bt-seg .bt-seg__ind{top:3px;bottom:3px}
+.af-shell .af-console .bt-seg__opt{font-size:14px}
+.af-shell .af-console .af-expand{font-weight:550;text-decoration:none;color:var(--bt-text)}
+.af-shell .af-console .af-expand:before{content:'+';display:inline-block;width:20px}
+.af-shell .af-console .af-expand[aria-expanded=true]:before{content:'−'}
+.af-shell .af-console .af-refs{margin-top:10px}
+.af-shell .af-console .af-refs summary{font-size:14px}
+.af-shell .af-console .bt-cert__rows--record .bt-cert__values{margin-top:16px;gap:14px}
+.af-shell .af-console .bt-cert__rows--record .bt-cert__value{border-top:1px solid var(--bt-rule);padding-top:10px}
+.af-shell .af-console .bt-cert__rows--record .bt-figure{font-size:23px}
+.af-shell .af-console .bt-cert__rows--record .bt-cert__row{margin-top:2px}
+.af-shell .af-console .bt-cert__rows--record .bt-cert__value dt{font-size:15px;line-height:22px;font-weight:550}
+.af-shell .af-console .bt-cert__meta .bt-field{width:100%;flex:1 1 200px}
+.af-shell .af-foot{padding:25px 0}
+.af-foot .bt-act{flex-direction:row;justify-content:flex-end}
+.af-foot .af-rail-actions{gap:6px}
+.af-foot .af-rail-actions>button{padding:11px 14px;background:var(--bt-paper);border:1px solid var(--bt-rule);border-radius:var(--bt-radius-s)}
+.af-foot .af-rail-actions>button:hover{border-color:var(--bt-edge);text-decoration:none}
+.af-foot .af-rail-actions>button[aria-expanded=true]{background:var(--bt-inset);border-color:var(--bt-edge)}
+.af-shell .af-foot .bt-act>.bt-btn{min-width:172px;font-size:15px}
+.af-shell .af-scope{border-radius:var(--bt-radius-m)}
+.af-console .af-branch{width:100%;background:none;border:0;border-top:1px solid var(--screen-line);color:var(--bt-field-text);cursor:pointer;text-align:left;grid-template-columns:100px 1fr 1.6fr 80px auto;padding:16px 0}
+.af-console .af-branch[aria-expanded=true] svg{transform:rotate(180deg)}
+.af-console .af-branch:is(:hover,[aria-expanded=true]){background:#d8ecf30b}
+.af-branch-meter{display:flex;gap:3px;justify-content:end}
+.af-branch-meter i{display:block;width:7px;height:17px;box-shadow:inset 0 0 0 1px var(--cool);border-radius:2px}
+.af-branch-meter [data-state=affected]{box-shadow:none;background:var(--hot)}
+.af-tree p{font-size:14px;color:var(--screen-muted);line-height:20px;padding:0 0 14px}
+.af-shell .af-scopehead{margin-bottom:10px}
+.af-shell .bt-group>summary:after{display:none}
+@media(max-width:960px){
+ .af-console .af-branch{grid-template-columns:1fr 1.4fr auto auto;gap:8px;font-size:14px}
+ .af-branch-meter{display:none}
+}
+@media(max-width:820px){
+ .af-shell .af-finding{gap:8px}
+ .af-shell .af-console .bt-impact__fields{padding:9px 10px 14px;max-height:none}
+ .af-shell .af-console .bt-cert__row{margin:10px 0}
+ .af-shell .af-console .bt-cert__param .bt-strong{font-size:15px}
+ .af-shell .af-console .af-refs{margin:0 0 0 20px}
+ .af-shell .af-console .bt-asfound:has(.af-expand[aria-expanded=false]){display:contents}
+ .af-shell .af-console .af-refs[open]{margin:12px 0 0}
+ .af-shell .af-console .af-reading-point .bt-field__box{height:36px}
+ .af-shell .af-console .af-reading-point .bt-field__box input{font-size:17px;padding-inline:7px}
+ .af-shell .af-console .af-reading-point .bt-field__unit{font-size:13px;padding-inline-end:6px}
+ .af-shell .af-foot{padding:14px 0}
+ .af-shell .af-foot .bt-act{justify-content:start}
+ .af-shell .af-foot .bt-act>.bt-btn{order:-1}
+}

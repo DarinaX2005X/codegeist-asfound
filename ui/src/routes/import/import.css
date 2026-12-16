@@ -53,3 +53,31 @@
 .af-import__grid--edit aside{background:none;border:0;padding:10px 0;gap:6px}
 .af-import__grid--edit .af-source{display:flex;flex-wrap:wrap;gap:6px 14px;border:0;padding:0}
 .af-import__grid--edit .af-source strong{margin-right:16px}
+.af-shell .af-sheets{background:var(--bt-field);border-radius:11px 11px 0 0;color:var(--bt-field-text);align-items:stretch;overflow:hidden}
+.af-shell .af-sheets button{color:var(--bt-field-text-2);font-weight:500;padding:18px 0}
+.af-shell .af-sheets button[aria-pressed=true]{border-color:var(--bt-field-signal);color:var(--bt-field-text)}
+.af-shell .af-import__sheet>.af-import__actions{padding-top:4px}
+.af-shell .af-import__records .bt-tag{font-family:var(--af-mono)}
+.af-shell .af-import__records li{padding:14px 0}
+.af-shell .af-log-editor{border-radius:var(--bt-radius-s);box-shadow:inset 0 1px 3px #102d311a}
+.af-shell .af-log-editor textarea{background:transparent}
+.af-shell .af-csv-field{gap:10px}
+.af-shell .af-csv-field>.af-import__actions:first-child>.bt-label{font-size:13px;color:var(--bt-text-2)}
+.af-shell .af-csv-field .bt-btn{height:35px}
+.af-shell .af-log-editor.af-drag{background:var(--bt-inset)}
+.af-shell .af-source strong{overflow-wrap:anywhere}
+@container af-import (min-width:930px){
+ .af-shell .af-import__grid--edit .af-import__sheet:first-child:has(.af-import__assets){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+ .af-shell .af-import__grid--edit .af-import__sheet:has(.af-import__assets)>:not(.af-csv-field){grid-column:1/-1}
+ .af-shell .af-import__grid--edit .af-csv-field{align-content:start}
+}
+@container af-import (max-width:550px){
+ .af-shell .af-sheets{gap:8px}
+ .af-shell .af-import__grid--edit .af-log-editor textarea,.af-shell .af-import__grid--edit .af-lines{height:96px}
+ .af-shell .af-source{gap:6px}
+}
+@container af-import (min-width:930px){
+ .af-shell .af-import__grid--edit .af-import__sheet:has(.af-csv-field[data-filled=true])>.af-csv-field{grid-column:1/-1}
+ .af-shell .af-import__grid--edit .af-import__sheet:has(.af-csv-field[data-filled=true]) :is(.af-lines,.af-log-editor textarea){height:84px}
+}
+.af-log-editor textarea{scrollbar-width:thin;scrollbar-color:var(--bt-edge) var(--bt-inset)}

@@ -5,7 +5,7 @@
   "description": "Forge app: which runs a failed calibration touched, and the deviation work that follows",
   "scripts": {
     "dev": "tsx scripts/local-preview.mts",
-    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test": "tsx --test \"tests/**/*.test.ts\" \"ui/tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json && npm --prefix ui run typecheck",
     "setup": "npm ci && npm ci --prefix ui",
     "build": "npm --prefix ui run build",

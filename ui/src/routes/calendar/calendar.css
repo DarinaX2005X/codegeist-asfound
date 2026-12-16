@@ -670,3 +670,46 @@
 .af-log .af-slot b {
   font-family: var(--scale-font);
 }
+.af-shell .af-finder,.af-shell .af-reserve{border-radius:var(--bt-radius-m)}
+.af-shell .af-reserve .bt-title{font-family:var(--bt-font);font-size:30px}
+.af-shell .af-reserve .af-cal-actions:first-child{padding:18px 24px;background:var(--bt-field);color:var(--bt-field-text);margin:-24px -24px 0}
+.af-shell .af-reserve .af-cal-actions:first-child .bt-btn{color:var(--bt-field-text)}
+.af-shell .af-reserve .af-cal-actions:first-child .bt-btn:hover{background:#ffffff15}
+.af-shell .af-reserve .af-cal-actions:last-child{border-top:1px solid var(--bt-rule);padding-top:16px}
+.af-shell .af-inputs summary{margin-block:3px}
+.af-shell .af-inputs details[open] summary{margin-bottom:15px}
+.af-shell .af-inputs .bt-select button{font-weight:500}
+.af-shell .af-inputs .bt-field__label{font-size:14px}
+.af-shell .af-cal-actions h1{margin-bottom:4px}
+.af-shell .af-track{border-radius:4px;box-shadow:inset 0 2px 3px #081b2012}
+.af-shell .af-offer .af-pick{border-radius:var(--bt-radius-s)}
+.af-shell .af-days button[aria-pressed=true]{color:var(--bt-action-text);background:var(--bt-action);box-shadow:none}
+.af-shell .af-days button{font-weight:500}
+.af-shell .af-labels button{border:1px solid var(--bt-rule);border-radius:5px;padding:4px 8px;font-size:13px}
+.af-shell .af-labels button:hover{background:var(--bt-inset);text-decoration:none;border-color:var(--bt-edge)}
+.af-shell .af-track .af-opening{border-radius:4px;background:#88cfc533;box-shadow:inset 0 0 0 2px var(--bt-action)}
+.af-shell .af-track .af-opening:after{background:transparent}
+.af-shell .af-track .af-taken{background:var(--bt-action);border-radius:3px;border-inline:1px solid var(--bt-paper)}
+@media(max-width:640px){
+ .af-shell .af-reserve form{padding:16px}
+ .af-shell .af-reserve .af-cal-actions:first-child{padding:12px 16px;margin:-16px -16px 0}
+ .af-shell .af-reserve .bt-title{font-size:23px}
+ .af-shell .af-search{gap:8px}
+ .af-shell .af-search .bt-btn{padding-inline:10px}
+ .af-shell .af-search input[type=search]{width:152px}
+ .af-shell .af-cal .af-cal-actions{gap:8px}
+ .af-shell .af-cal .af-cal-nav{gap:4px}
+ .af-shell .af-cal-nav .bt-btn{padding-inline:10px}
+ .af-shell .af-cal-nav .bt-seg{margin-left:4px}
+ .af-shell .af-cal-nav .bt-seg__opt{padding-inline:9px}
+ .af-shell .af-tools .bt-field{width:120px}
+ .af-shell .af-tools .bt-seg__opt{padding-inline:7px}
+ .af-shell .af-offer .af-pick{min-height:38px}
+}
+.af-shell .af-reserve .af-cal-actions:last-child{position:sticky;bottom:0;background:var(--bt-raised);margin:-1px -24px -24px;padding:16px 24px;z-index:1}
+.af-shell .af-reserve{scroll-padding-bottom:76px}
+@media(max-width:640px){
+ .af-shell .af-reserve .af-cal-actions:last-child{margin:0 -16px -16px;padding:12px 16px}
+ .af-shell .af-reserve form{gap:12px}
+ .af-shell .af-reserve .af-inputs{gap:12px}
+}

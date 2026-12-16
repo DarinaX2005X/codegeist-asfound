@@ -385,6 +385,11 @@ function ImpactLayout({ scene, trigger, assessment, passing, title, facts, field
   const inspect=focusRun?tv.items.find(item=>item.run.id===focusRun):null;
   const [proof,showProof]=useState(false);
   const [ledger,showLedger]=useState(false);
+  const [original,setOriginal]=useState(()=>draft && assessment ? tv.items : undefined);
+  useEffect(()=>{
+    if(draft && assessment && !original)setOriginal(tv.items);
+  },[draft,assessment,original,tv.items]);
+  const [branch,setBranch]=useState('');
   const scaled=!!assessment && count>0 && !chain && tv.items.filter(t=>t.verdict!=='outside').length===count;
   return (
     <div className="bt-impact bt-impact-route">
@@ -401,11 +406,22 @@ function ImpactLayout({ scene, trigger, assessment, passing, title, facts, field
         </div>
         {chain ? <div className="af-related bt-on-field">
           <div className="af-reading-total" aria-live="polite"><b key={figure}>{figure}</b><span>of {count} {count===1?'run':'runs'}<br/>{figure===1?'needs':'need'} review</span></div>
-          {chain0?.levels.map((level,i)=><div key={i} className="af-branch" style={{marginLeft:Math.min(3,level.depth)*16}}>
-            <span>{level.instrumentId}</span><span>{level.status==='root'?'Failed reference':level.status.replaceAll('_',' ')}</span>
-            <b style={{color:level.assessment?.summary.affected?"var(--hot)":undefined}}>{level.assessment?.runs.length? `${level.assessment.summary.affected} / ${level.assessment.runs.length}`:'No runs'}</b>
-          </div>)}
-        </div> : scaled ? <RunScale items={tv.items} unit={p.unit} floor={p.acceptanceLimit*2.5}/> :
+          {chain0?.levels.map((level,i)=>{
+            const hits=level.assessment?.summary.affected??0;
+            const total=level.assessment?.runs.length??0;
+            return <div key={i} className="af-tree" style={{marginLeft:Math.min(3,level.depth)*18}}>
+              <button type="button" className="af-branch" aria-expanded={branch===level.instrumentId}
+                onClick={()=>setBranch(branch===level.instrumentId?'':level.instrumentId)}>
+                <span>{level.instrumentId}</span>
+                <span>{level.status==='root'?'Failed reference':level.status==='window_open'?'In question':level.status.charAt(0).toUpperCase()+level.status.slice(1).replaceAll('_',' ')}</span>
+                <span className="af-branch-meter" aria-hidden="true">{level.assessment?.runs.slice(0,60).map(r=><i key={r.bookingId} data-state={r.verdict}/>)}</span>
+                <b style={{color:hits?'var(--hot)':undefined}}>{total?`${hits} / ${total}`:'No runs'}</b>
+                <Icon name="chevron" size={15}/>
+              </button>
+              {branch===level.instrumentId&&<p>{level.note}</p>}
+            </div>
+          })}
+        </div> : scaled ? <RunScale items={tv.items} unit={p.unit} floor={p.acceptanceLimit*2.5} baseline={original}/> :
           <div className="af-related bt-on-field"><h2 className="bt-title">{passing ? 'Within limits' : assessment ? figure+' runs need review' : 'Enter a reading'}</h2>
           <p>{title}</p></div>}
       </section>

@@ -3,7 +3,7 @@
 // Filters by kind and location (and a find field) hold a 70-instrument lab. An empty lab leads to the sample lab,
 // import or site setup.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '../../kit/components/controls';
+import { Button, Select } from '../../kit/components/controls';
 import { Notice, Skeleton } from '../../kit/components/display';
 import { Icon } from '../../kit/components/Icon';
 import { call, type AppErrorShape, type Result } from '../../app/api';
@@ -102,9 +102,10 @@ function Filled({ board, filters, setFilters }: { board: BoardResult; filters: F
         <div className="bt-board__filters" role="search" aria-label="Filter instruments">
           <label><Icon name="search" size={18}/><input type="search" aria-label="Find instrument" placeholder="ID, model or serial" value={filters.text}
             onChange={e=>setFilters({...filters,text:e.target.value})}/></label>
-          {(['kind','location'] as const).map(k=><label key={k}><select aria-label={k==='kind'?'Kind':'Location'} value={filters[k]} onChange={e=>setFilters({...filters,[k]:e.target.value})}>
-            {(k==='kind'?options.kinds:options.locations).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
-          </select><Icon name="chevron" size={16}/></label>)}
+          {(['kind','location'] as const).map(k=><Select key={k} hideLabel label={k==='kind'?'Kind':'Location'}
+            value={filters[k]} onChange={value=>setFilters({...filters,[k]:value})}
+            options={k==='kind'?options.kinds:options.locations}/>)}
+
         </div>
       </div>
       {filtered && <div className="af-register-summary"><span aria-live="polite">Showing {shown.length} of {all.length} instruments</span><Button variant="quiet" onClick={clear}>Clear filters</Button></div>}

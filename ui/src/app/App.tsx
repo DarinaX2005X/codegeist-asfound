@@ -3,7 +3,7 @@
 // the stage files) and gets the route params.
 import { Component, lazy, Suspense, type ComponentType, type ErrorInfo, type ReactNode, useEffect, useState } from 'react';
 import { Logo } from '../kit/components/Logo';
-import { Button } from '../kit/components/controls';
+import { Button, Select } from '../kit/components/controls';
 import { Notice, Skeleton } from '../kit/components/display';
 import { Icon } from '../kit/components/Icon';
 import { LabProvider, useLab } from './lab';
@@ -65,7 +65,7 @@ function AskLabDesk() {
 
 function Shell() {
   const { screen, params, query, path, navigate } = useRouter();
-  const { labId } = useLab();
+  const { labId, info, setLabId } = useLab();
 
   useEffect(() => {
     window.scrollTo(0,0);
@@ -80,15 +80,21 @@ function Shell() {
       <aside className="af-rail">
         <button type="button" className="af-wordmark" aria-label="Asfound home" onClick={()=>navigate('/board')}><Logo height={19}/></button>
         <div className="af-workspace">
-          <button onClick={()=>navigate('/settings')} title="Switch labs in Settings"><Icon name="bench" size={17}/>{labId==='sample'?'Sample lab':'My lab'}<Icon name="chevron" size={14}/></button>
+          <Select hideLabel label="Workspace" value={labId} options={[
+            {value:'main',label:'Site lab',detail:'Your instruments'},
+            ...(info?.sampleLoaded || labId==='sample'?[{value:'sample',label:'Sample lab',detail:'Synthetic instruments'}]:[]),
+            {value:'welcome',label:'Sample cases',detail:'Oven and reference weight'},
+            {value:'import',label:'Import records',detail:'Instruments and runs'}
+          ]} onChange={place=>{
+            if(place==='main'||place==='sample'){setLabId(place);navigate('/board?lab='+place);}
+            else navigate('/'+place);
+          }}/>
         </div>
         <nav aria-label="Lab workspace">
           {PLACES.map((p,j)=><button type="button" key={p.value} aria-current={place===p.value?'page':undefined} onClick={()=>navigate('/'+p.value)}><Icon name={['method','calendar','issue','wrench'][j]} size={18}/><span>{p.label}</span></button>)}
         </nav>
         <div className="af-utility">
-          <button type="button" onClick={()=>navigate('/import')}><Icon name="upload" size={18}/>Import records</button>
-          <button type="button" onClick={()=>navigate('/welcome')}><Icon name="page" size={18}/>Sample cases</button>
-          {import.meta.env.DEV ? <small>Local preview<br/>Simulated integrations</small> : <AskLabDesk/>}
+          {import.meta.env.DEV ? <small>Local preview</small> : <AskLabDesk/>}
         </div>
       </aside>
       <main className="bt-shell__main">

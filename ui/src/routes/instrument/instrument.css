@@ -16,3 +16,15 @@
 .af-record .af-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-start;margin-top:0}
 .af-record .af-entry>div{flex:1 1 290px}
 .af-record .af-entry .bt-btn{padding-inline:14px}
+.af-record .af-entry{padding-bottom:0}
+.af-record>.af-entry:not(header){background:var(--bt-paper);border:1px solid var(--bt-rule);border-radius:var(--bt-radius-m);padding:16px 20px}
+.af-record .af-entry summary{font-size:14px;color:var(--bt-text-2);margin-top:6px}
+.af-record .af-entry>div>p{margin-top:4px}
+.af-record .af-instrument-trace{border-radius:var(--bt-radius-m);background:linear-gradient(168deg,#143a3c,#092729)}
+.af-record .af-instrument-trace .af-pickpoint .bt-select__trigger{color:var(--bt-field-text);background:transparent;border-color:#7d9c9d}
+.af-record .af-pickpoint .bt-select__trigger .bt-select__chev{color:var(--bt-field-text-2)}
+.af-record .af-instrument-trace .af-pickpoint .bt-select.is-open .bt-field__box{box-shadow:0 0 0 1px var(--bt-field-text)}
+.af-record .bt-stage{border:1px solid var(--bt-rule);padding:18px 22px}
+.af-record .af-reading time{font-family:var(--af-mono);font-size:14px}
+.af-record .af-reading>.bt-btn{justify-self:end}
+@media(max-width:760px){.af-record .bt-stage{padding:16px}.af-record .af-reading time{grid-column:1/-1}.af-record .af-reading .bt-btn{padding-inline:8px}}

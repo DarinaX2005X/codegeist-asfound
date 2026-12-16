@@ -186,22 +186,8 @@ export default function Reservation({ interval, asset, choices, date, runs, run,
                 value={period.end}
                 onChange={(e) => setPeriod({ ...period, end: e.target.value })}
               />
-              <Field
-                label="Project code"
-                list="af-projects"
-                required
-                maxLength={32}
-                placeholder="e.g. STAB"
-                value={project}
-                onChange={(e) => setProject(e.target.value)}
-              />
-              <datalist id="af-projects">
-                {choices.projects.map((p) => (
-                  <option key={p.key} value={p.key}>
-                    {p.name}
-                  </option>
-                ))}
-              </datalist>
+              <Select editable label="Project code" value={project} onChange={setProject}
+                options={choices.projects.map(p=>({value:p.key,label:p.key,detail:p.name}))}/>
               <Select
                 label="Owner"
                 value={owner}

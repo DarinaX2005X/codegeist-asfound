@@ -19,6 +19,7 @@ import {
 import { ArtifactRow, ExternalKey, onExternalClick, RunDecision, RunItem } from './parts';
 import { plainU, plusMinusU, signedU } from '../../../../src/report/format';
 import { Icon } from '../../kit/components/Icon';
+import { Retest } from './Retest';
 import './deviation.css';
 
 const sig = (d: DeviationFull | null) => (d?.artifacts ?? []).map((a) => `${a.id}:${a.status}:${a.externalKey ?? ''}`).join('|') + `|${d?.status}`;
@@ -193,6 +194,17 @@ export default function DeviationScreen({ params }: ScreenProps) {
     }
   };
   const status = d.view?.instrument?.status;
+  const nextRun=groups.flatMap(g=>g.lines).find(l=>!l.run.disposition);
+  const jumpToRun=(id:string)=>{
+    const owner=groups.find(g=>g.lines.some(l=>l.run.bookingId===id));
+    if(!owner)return;
+    search('');select(ownerKey(owner));
+    requestAnimationFrame(()=>{
+      const el=document.getElementById('run-'+id);
+      el?.scrollIntoView({block:'nearest'});
+      (el?.querySelector<HTMLElement>('.af-decide') || el)?.focus({preventScroll:true});
+    });
+  };
   return (
     <div className="bt-dv">
       <header className="bt-dv-head">
@@ -205,6 +217,7 @@ export default function DeviationScreen({ params }: ScreenProps) {
               {left ? `${left} of ${affected.length} ${affected.length === 1 ? 'run needs' : 'runs need'} a decision`
                 : canClose ? 'Ready to close' : 'Creating linked work'}
             </span>
+            {!!left && nextRun && <Button icon="chevron" onClick={()=>jumpToRun(nextRun.run.bookingId)}>Next undecided</Button>}
             {!left && <Button variant={canClose ? 'primary' : 'secondary'} disabled={!canClose} icon="check"
               onClick={() => { setCloseError(null); setClosing('confirm'); }}>Close deviation</Button>}
           </>}
@@ -213,12 +226,21 @@ export default function DeviationScreen({ params }: ScreenProps) {
       {closeError && !closing && <Notice tone="caution" title="Review updated decisions">{closeError.message}</Notice>}
       {d.warnings?.length ? <Notice tone="caution" title="Follow up manually">{d.warnings.map(w => <p key={w}>{w}</p>)}</Notice> : null}
 
-      <div className="bt-dv-evidence">
+      <div className="bt-dv-evidence bt-on-field">
         <div className="bt-dv-instrument">
           <Link to={`/instrument/${encodeURIComponent(inst)}?lab=${labId}`} className="bt-link bt-figure">{inst}</Link>
           {status === 'locked' ? <StateWord kind="locked">Locked</StateWord>
             : status === 'in_service' ? <StateWord kind="in-tolerance">In service</StateWord>
             : status && <span className="bt-label">{status.replaceAll('_',' ')}</span>}
+        </div>
+        <div className="af-run-strip" role="group" aria-label="Go to affected run">
+          {groups.flatMap(g=>g.lines).map(({run})=><button type="button" key={run.bookingId}
+            title={personName(d,run.ownerId)+' · '+(run.disposition||'Undecided')}
+            data-done={!!run.disposition} aria-pressed={selected.some(l=>l.run.bookingId===run.bookingId)}
+            onClick={()=>jumpToRun(run.bookingId)}>
+            <span>{run.bookingId}</span>
+            <i aria-hidden="true">{run.disposition && <Icon name="check" size={14}/>}</i>
+          </button>)}
         </div>
         <details className="af-context">
           <summary>Calibration details</summary>
@@ -307,7 +329,8 @@ export default function DeviationScreen({ params }: ScreenProps) {
             {lines.map(l => (
               <RunItem key={l.run.bookingId} id={`run-${l.run.bookingId}`} d={d} line={l} tz={tz} showOwner={searching} compact={!!commonReason} hidden={!shown.has(l)}>
                 {searching && <StateWord kind="affected">Affected</StateWord>}
-                <RunDecision d={d} labId={labId} tz={tz} run={l.run} readOnly={closed} onSaved={saveRun} />
+                <RunDecision d={d} labId={labId} tz={tz} run={l.run} readOnly={closed} onSaved={saveRun}
+                  retest={l.run.disposition==='retest'?<Retest line={l} deviation={d} tz={tz}/>:null}/>
               </RunItem>
             ))}
           </ul>

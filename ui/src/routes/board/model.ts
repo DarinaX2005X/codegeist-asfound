@@ -105,8 +105,8 @@ export function applyFilters(list: BoardInstrument[], f: Filters): BoardInstrume
 /** Options with how many instruments each one selects, so the count stands where it is chosen. */
 export function filterOptions(list: BoardInstrument[], f: Filters) {
   const count = (pred: (i: BoardInstrument) => boolean) => list.filter(pred).length;
-  const byLoc = applyFilters(list, { ...f, kind: 'all' });
-  const byKind = applyFilters(list, { ...f, location: 'all' });
+  const byKind = applyFilters(list, { ...f, kind: 'all' });
+  const byLoc = applyFilters(list, { ...f, location: 'all' });
   const kinds = [...new Set(list.map((i) => i.kind))].sort((a, b) => KIND_LABEL[a].localeCompare(KIND_LABEL[b]));
   const locations = [...new Set(list.map((i) => i.location).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const word = (n: number) => `${n} ${n === 1 ? 'instrument' : 'instruments'}`;

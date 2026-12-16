@@ -9,4 +9,14 @@
 .bt-ip .bt-btn {min-height:44px}
 .bt-ip .bt-dv-choices .bt-btn {font-size:13px}
 .bt-ip__cleared {display:grid;gap:8px}
-
+.bt-ip .bt-ip__head{background:var(--bt-field);padding:14px 16px;border-radius:10px;color:var(--bt-field-text)}
+.bt-ip__head .bt-label{color:var(--bt-field-text-2)}
+.bt-ip__head .af-decision-ticks>span{background:var(--bt-field-text-2)}
+.bt-ip__head .af-decision-ticks>[data-state=open]{background:var(--bt-field-signal);border:0}
+.bt-ip__head .bt-ip__id .bt-tag{font-family:var(--af-mono)}
+.bt-ip .bt-dv-run .bt-dv-run__ids{font-size:14px}
+.bt-ip .bt-dv-run .bt-body{font-size:14px;line-height:20px}
+.bt-ip .bt-dv-detail summary{min-height:36px}
+.bt-ip .bt-dv-run__decide>.af-decide{width:100%}
+.bt-ip__cleared summary{padding:8px 0}
+.bt-ip__foot .bt-btn{font-size:14px;white-space:normal}

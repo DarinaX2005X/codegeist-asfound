@@ -7,14 +7,16 @@ export function Dialog({
   title, children, onClose, footer, inline,
 }: { title: ReactNode; children: ReactNode; onClose: () => void; footer: ReactNode; inline?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (inline) return;
     const prev = document.activeElement as HTMLElement | null;
     const el = ref.current!;
-    const focusables = () => [...el.querySelectorAll<HTMLElement>('button, [href], input, [tabindex]:not([tabindex="-1"])')];
+    const focusables = () => [...el.querySelectorAll<HTMLElement>('button, [href], input, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(item=>!item.matches(':disabled') && item.getClientRects().length);
     focusables()[0]?.focus();
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
       if (e.key === 'Tab') {
         const f = focusables();
         if (!f.length) return;
@@ -24,7 +26,7 @@ export function Dialog({
     };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); prev?.focus(); };
-  }, [inline, onClose]);
+  }, [inline]);
 
   const box = (
     <div className="bt-dialog" role="dialog" aria-modal={!inline} aria-labelledby="bt-dialog-title" ref={ref}>

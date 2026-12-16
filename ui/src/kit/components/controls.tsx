@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import {
   useEffect, useId, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode,
@@ -55,91 +56,158 @@ export function Field({
 
 /* ---------- Select (custom listbox with full keyboard) ---------- */
 
-export interface Option { value: string; label: string; detail?: string }
+export interface Option { value: string; label: string; detail?: string; disabled?: boolean }
 
-export function Select({
-  label, options, value, onChange, hint, forceOpen,
-}: { label: string; options: Option[]; value: string; onChange: (v: string) => void; hint?: string; forceOpen?: boolean }) {
+interface SelectProps {
+  label: string;
+  options: Option[];
+  value: string;
+  onChange: (value:string) => void;
+  hint?: string;
+  forceOpen?: boolean;
+  disabled?: boolean;
+  hideLabel?: boolean;
+  editable?: boolean;
+  id?: string;
+}
+
+/** Keep popups out of scrolling fieldsets and inside modal booking dialogs.
+ * A project code can be typed from scratch. All other pickers commit only enabled choices. */
+export function Select({ label, options, value, onChange, hint, forceOpen, disabled, hideLabel, editable, id:explicit }: SelectProps) {
   const [open, setOpen] = useState(!!forceOpen);
-  const [active, setActive] = useState(Math.max(0, options.findIndex((o) => o.value === value)));
-  const id = useId();
-  const btn = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const current = options.find((o) => o.value === value);
-
-  useEffect(() => {
-    if (!open || forceOpen) return;
-    const close = (e: MouseEvent) => {
-      if (!btn.current?.parentElement?.contains(e.target as Node)) setOpen(false);
+  const [active, setActive] = useState(-1);
+  const [search, setSearch] = useState('');
+  const auto=useId();
+  const id=explicit || auto;
+  const trigger = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLInputElement>(null);
+  const current = options.find(o => o.value===value);
+  const searchable = !editable && options.length>=7;
+  const filtered = options.filter(o=>(o.label+' '+(o.detail || '')).toLowerCase().includes(search.trim().toLowerCase()));
+  const keys = filtered.map((o,i)=>o.disabled?-1:i).filter(i=>i>=0);
+  const selected=filtered.findIndex(o=>o.value===value && !o.disabled);
+  const index=keys.includes(active)?active:selected>=0?selected:keys[0]??-1;
+  const anchor=()=>trigger.current?.querySelector<HTMLElement>('button,input');
+  const close=(focus=false)=>{
+    if(!forceOpen)setOpen(false);
+    setSearch(''); setActive(-1);
+    if(focus)anchor()?.focus({preventScroll:true});
+  };
+  const commit=(i:number)=>{
+    const choice=filtered[i];
+    if(!choice || choice.disabled)return;
+    if(editable || value!==choice.value)onChange(choice.value);
+    close(true);
+  };
+  useLayoutEffect(()=>{
+    if(!open||forceOpen)return;
+    const button=anchor(), panel=popup.current;
+    if(!button || !panel)return;
+    const place=()=>{
+      const r=button.getBoundingClientRect();
+      const w=Math.min(Math.max(240,r.width),document.documentElement.clientWidth-24);
+      const space=window.innerHeight-r.bottom-20;
+      const above=space<Math.min(325,options.length*52+54) && r.top>space;
+      panel.style.width=w+'px';
+      panel.style.left=Math.max(12,Math.min(r.left,document.documentElement.clientWidth-w-12))+'px';
+      const available=Math.max(80,Math.min(355,above?r.top-20:space));
+      const list=panel.querySelector('ul');
+      const head=panel.querySelector<HTMLElement>('.af-options-query');
+      let height=12+(head?head.offsetHeight+4:0);
+      if(list)for(const row of list.children){
+        const h=(row as HTMLElement).offsetHeight;
+        if(height+h>available)break;
+        height+=h;
+      }
+      panel.style.maxHeight=(height<80?available:height)+'px';
+      panel.style.top=above?'auto':r.bottom+6+'px';
+      panel.style.bottom=above?window.innerHeight-r.top+6+'px':'auto';
     };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [open, forceOpen]);
-
-  useEffect(() => { if (open && !forceOpen) list.current?.focus(); }, [open, forceOpen]);
-
-  const commit = (i: number) => {
-    onChange(options[i].value);
-    if (!forceOpen) { setOpen(false); btn.current?.focus(); }
+    place();
+    if(!editable)(text.current || panel.querySelector<HTMLElement>('[role=listbox]'))?.focus({preventScroll:true});
+    const outside=(e:Event)=>{
+      if(!trigger.current?.contains(e.target as Node) && !panel.contains(e.target as Node))close();
+    };
+    const scroll=(e:Event)=>{if(!panel.contains(e.target as Node))place()};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    window.addEventListener('scroll',scroll,true);
+    window.addEventListener('resize',place);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('focusin',outside);
+      window.removeEventListener('scroll',scroll,true);
+      window.removeEventListener('resize',place);
+    };
+  },[open,editable,forceOpen,options.length,search]);
+  useLayoutEffect(()=>{
+    if(!open || index<0)return;
+    const row=document.getElementById(id+'-o'+index);
+    const list=row?.parentElement;
+    if(row && list){
+      if(row.offsetTop<list.scrollTop)list.scrollTop=row.offsetTop;
+      if(row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=row.offsetTop+row.offsetHeight-list.clientHeight;
+    }
+  },[open,index,id,search]);
+  useEffect(()=>{if(disabled)close()},[disabled]);
+  const onKey=(e:KeyboardEvent)=>{
+    const dir=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;
+    if(!open){
+      if(dir){e.preventDefault();setOpen(true)}
+      return;
+    }
+    if(dir){
+      e.preventDefault();
+      const next=active===-1 && editable?(dir>0?keys[0]:keys.at(-1)):keys[(keys.indexOf(index)+dir+keys.length)%keys.length];
+      setActive(next??-1);
+    }else if((e.key==='Home'||e.key==='End') && !(e.target instanceof HTMLInputElement)){
+      e.preventDefault();setActive((e.key==='Home'?keys[0]:keys.at(-1))??-1);
+    }else if(e.key==='Escape'){
+      e.preventDefault();e.stopPropagation();close(true);
+    }else if(e.key==='Tab'){
+      close(true);
+    }else if(e.key==='Enter'||(e.key===' ' && !(e.target instanceof HTMLInputElement))){
+      e.preventDefault();
+      if(editable && active===-1)close(true);else commit(index);
+    }else if(!editable && !searchable && e.key.length===1 && !e.ctrlKey && !e.metaKey){
+      const next=keys.find(i=>filtered[i].label.toLowerCase().startsWith(e.key.toLowerCase()));
+      if(next!==undefined)setActive(next);
+    }
   };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(options.length - 1, a + 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-    else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
-    else if (e.key === 'End') { e.preventDefault(); setActive(options.length - 1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); commit(active); }
-    else if (e.key === 'Escape' || e.key === 'Tab') { if (!forceOpen) { setOpen(false); btn.current?.focus(); } }
-  };
-
-  return (
-    <div className={`bt-field bt-select ${open ? 'is-open' : ''}`}>
-      <span className="bt-field__label" id={`${id}-l`}>{label}</span>
-      <button
-        ref={btn}
-        type="button"
-        className="bt-field__box bt-select__trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-labelledby={`${id}-l ${id}-v`}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}
-      >
-        <span id={`${id}-v`} className="bt-select__value">{current?.label ?? 'Choose'}</span>
-        <Icon name="chevron" size={18} className="bt-select__chev" />
-      </button>
-      {hint ? <p className="bt-field__msg">{hint}</p> : null}
-      {open ? (
-        <ul
-          ref={list}
-          className="bt-menu bt-select__menu"
-          role="listbox"
-          tabIndex={-1}
-          aria-labelledby={`${id}-l`}
-          aria-activedescendant={`${id}-o${active}`}
-          onKeyDown={onKey}
-        >
-          {options.map((o, i) => (
-            <li
-              key={o.value}
-              id={`${id}-o${i}`}
-              role="option"
-              aria-selected={o.value === value}
-              className={`bt-menu__item ${i === active ? 'is-active' : ''}`}
-              onMouseEnter={() => setActive(i)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => commit(i)}
-            >
-              <span className="bt-menu__text">
-                <span>{o.label}</span>
-                {o.detail ? <span className="bt-label">{o.detail}</span> : null}
-              </span>
-              {o.value === value ? <Icon name="check" size={18} /> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
+  const activeId=index>=0 && (!editable || active!==-1)?id+'-o'+index:undefined;
+  const panel=<div ref={popup} className={'bt-menu af-options'+(forceOpen?' af-options--static':'')} onKeyDown={onKey}>
+    {searchable && <label className="af-options-query"><Icon name="search" size={17}/>
+      <input ref={text} type="text" role="combobox" aria-label={'Find '+label.toLowerCase()} placeholder="Filter choices"
+        value={search} autoComplete="off" aria-expanded aria-controls={id+'-list'} aria-activedescendant={activeId}
+        onChange={e=>{setSearch(e.target.value);setActive(-1)}}/></label>}
+    <ul role="listbox" id={id+'-list'} aria-label={label} tabIndex={-1} aria-activedescendant={activeId}>
+      {filtered.map((o,i)=><li role="option" id={id+'-o'+i} key={o.value} aria-selected={o.value===value}
+        aria-disabled={o.disabled||undefined} className={'bt-menu__item'+(activeId===id+'-o'+i?' is-active':'')}
+        onMouseMove={()=>{if(!o.disabled && active!==i)setActive(i)}} onMouseDown={e=>e.preventDefault()} onClick={()=>commit(i)}>
+        <span className="bt-menu__text"><span>{o.label}</span>{o.detail&&<span className="bt-label">{o.detail}</span>}</span>
+        {o.value===value && <Icon name="check" size={17}/>}
+      </li>)}
+      {!filtered.length && <li role="presentation" className="bt-label">{editable?'Use this project code':'No matching choices'}</li>}
+    </ul>
+  </div>;
+  return <div ref={trigger} className={'bt-field bt-select'+(open?' is-open':'')}>
+    <label htmlFor={id} className={hideLabel?'bt-visually-hidden':'bt-field__label'} id={id+'-l'}>{label}</label>
+    {editable?<div className="bt-field__box af-editable">
+      <input id={id} role="combobox" autoComplete="off" required maxLength={32} placeholder="e.g. STAB" value={value}
+        aria-expanded={open} aria-controls={open?id+'-list':undefined} aria-autocomplete="list" aria-activedescendant={open?activeId:undefined}
+        onKeyDown={onKey} onClick={()=>setOpen(true)}
+        onChange={e=>{onChange(e.target.value);setSearch(e.target.value);setActive(-1);setOpen(true)}}/>
+      <Icon name="chevron" size={18} className="bt-select__chev" />
+    </div>:<button id={id} type="button" className="bt-field__box bt-select__trigger" disabled={disabled}
+      aria-haspopup="listbox" aria-expanded={open} aria-labelledby={id+'-l '+id+'-v'} aria-controls={open?id+'-list':undefined}
+      onClick={()=>open?close():setOpen(true)} onKeyDown={onKey}>
+      <span className="bt-select__value" id={id+'-v'}>{current?.label??'Choose'}</span>
+      <Icon name="chevron" size={18} className="bt-select__chev" />
+    </button>}
+    {hint && <p className="bt-field__msg">{hint}</p>}
+    {open && (forceOpen ? panel : createPortal(panel,trigger.current?.closest('dialog')??document.body))}
+  </div>;
 }
 
 /* ---------- Segmented control: the selected segment slides under stable labels ---------- */
@@ -149,7 +217,12 @@ export function Segmented({ label, options, value, onChange }: { label: string; 
   const [ind, setInd] = useState({ x: 0, w: 0 });
   useLayoutEffect(() => {
     const el = wrap.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]');
-    if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth });
+    if (!el) return;
+    const measure = () => setInd({ x: el.offsetLeft, w: el.offsetWidth });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [value]);
   const move = (dir: number) => {
     const i = options.findIndex((o) => o.value === value);

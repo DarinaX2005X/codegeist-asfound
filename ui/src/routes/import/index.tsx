@@ -27,7 +27,7 @@ function CsvField({ kind, value, change, disabled }: { kind:FileKind; value:stri
     try { change(await file.text()); setFileName(file.name); setProblem(''); }
     catch { setProblem('The file could not be read. Try pasting the rows.'); change(''); }
   }
-  return <div className="af-csv-field">
+  return <div className="af-csv-field" data-filled={!!value}>
     <div className="af-import__actions">
       <label className="bt-strong" htmlFor={kind}>{labels[kind]} CSV</label>
       <a className="bt-link bt-label" download={'asfound-' + kind + '.csv'} href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+templates[kind])}>Download template</a>
